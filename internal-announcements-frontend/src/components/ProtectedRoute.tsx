@@ -1,37 +1,39 @@
-
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import type { UserRole } from "../types/auth";
 
 interface ProtectedRouteProps {
-  children: ReactNode;
-  allowedRoles?: UserRole[];
+	children: ReactNode;
+	allowedRoles?: UserRole[];
 }
 
 export default function ProtectedRoute({
-  children,
-  allowedRoles,
+	children,
+	allowedRoles,
 }: ProtectedRouteProps) {
-  const { user, token } = useAuth();
-  const location = useLocation();
+	const { user, token, loading } = useAuth();
+	const location = useLocation();
 
-  if (!user || !token) {
-    return <Navigate to="/" replace />;
-  }
+	if (loading) {
+		return (
+			<div className="flex min-h-screen items-center justify-center text-sm text-slate-500">
+				Loading...
+			</div>
+		);
+	}
 
-  // Force password change before accessing other protected pages
-  if (
-    user.mustChangePassword &&
-    location.pathname !== "/change-password"
-  ) {
-    return <Navigate to="/change-password" replace />;
-  }
+	if (!user || !token) {
+		return <Navigate to="/" replace />;
+	}
 
-  // Check the user's role
-  if (allowedRoles && !allowedRoles.includes(user.role)) {
-    return <Navigate to="/dashboard" replace />;
-  }
+	if (user.mustChangePassword && location.pathname !== "/change-password") {
+		return <Navigate to="/change-password" replace />;
+	}
 
-  return children;
+	if (allowedRoles && !allowedRoles.includes(user.role)) {
+		return <Navigate to="/dashboard" replace />;
+	}
+
+	return children;
 }

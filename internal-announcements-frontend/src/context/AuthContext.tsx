@@ -1,120 +1,132 @@
-
-import {
-  createContext,
-  useContext,
-  useState,
-} from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
+
 import type { UserRole } from "../types/auth";
+import { logoutUser } from "../services/authService";
+import { refreshSession } from "../services/api";
+import {
+	setAccessToken,
+	setSessionExpiredHandler,
+} from "../services/tokenStore";
 
 interface AuthUser {
-  email: string;
-  role: UserRole;
-  mustChangePassword: boolean;
+	email: string;
+	role: UserRole;
+	mustChangePassword: boolean;
 }
 
 interface AuthContextType {
-  user: AuthUser | null;
-  token: string | null;
-  login: (
-    token: string,
-    email: string,
-    role: UserRole,
-    mustChangePassword: boolean
-  ) => void;
-  updatePasswordChanged: () => void;
-  logout: () => void;
+	user: AuthUser | null;
+	token: string | null;
+	loading: boolean;
+	login: (
+		token: string,
+		email: string,
+		role: UserRole,
+		mustChangePassword: boolean,
+	) => void;
+	updatePasswordChanged: () => void;
+	logout: () => void;
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(
-  undefined
-);
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState<string | null>(
-    () => localStorage.getItem("token")
-  );
+	const [token, setToken] = useState<string | null>(null);
+	const [user, setUser] = useState<AuthUser | null>(null);
+	const [loading, setLoading] = useState(true);
 
-  const [user, setUser] = useState<AuthUser | null>(() => {
-    const email = localStorage.getItem("email");
-    const role = localStorage.getItem("role");
-    const mustChangePassword =
-      localStorage.getItem("mustChangePassword");
+	useEffect(() => {
+		["token", "email", "role", "mustChangePassword"].forEach((key) =>
+			localStorage.removeItem(key),
+		);
+	}, []);
 
-    if (
-      email &&
-      (role === "HR" || role === "EMPLOYEE") &&
-      localStorage.getItem("token")
-    ) {
-      return {
-        email,
-        role,
-        mustChangePassword: mustChangePassword === "true",
-      };
-    }
+	useEffect(() => {
+		let active = true;
 
-    return null;
-  });
+		refreshSession()
+			.then((session) => {
+				if (!active) return;
+				setToken(session.token);
+				setUser({
+					email: session.email,
+					role: session.role,
+					mustChangePassword: session.mustChangePassword,
+				});
+			})
+			.catch(() => {
+				if (!active) return;
+				setAccessToken(null);
+				setToken(null);
+				setUser(null);
+			})
+			.finally(() => {
+				if (active) setLoading(false);
+			});
 
-  const login = (
-    newToken: string,
-    email: string,
-    role: UserRole,
-    mustChangePassword: boolean
-  ) => {
-    localStorage.setItem("token", newToken);
-    localStorage.setItem("email", email);
-    localStorage.setItem("role", role);
-    localStorage.setItem(
-      "mustChangePassword",
-      String(mustChangePassword)
-    );
+		return () => {
+			active = false;
+		};
+	}, []);
 
-    setToken(newToken);
-    setUser({ email, role, mustChangePassword });
-  };
+	useEffect(() => {
+		setSessionExpiredHandler(() => {
+			setAccessToken(null);
+			setToken(null);
+			setUser(null);
+		});
 
-  const updatePasswordChanged = () => {
-    localStorage.setItem("mustChangePassword", "false");
+		return () => setSessionExpiredHandler(null);
+	}, []);
 
-    setUser((currentUser) =>
-      currentUser
-        ? { ...currentUser, mustChangePassword: false }
-        : null
-    );
-  };
+	const login = (
+		newToken: string,
+		email: string,
+		role: UserRole,
+		mustChangePassword: boolean,
+	) => {
+		setAccessToken(newToken);
+		setToken(newToken);
+		setUser({ email, role, mustChangePassword });
+	};
 
-  const logout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("email");
-    localStorage.removeItem("role");
-    localStorage.removeItem("mustChangePassword");
+	const updatePasswordChanged = () => {
+		setUser((currentUser) =>
+			currentUser ? { ...currentUser, mustChangePassword: false } : null,
+		);
+	};
 
-    setToken(null);
-    setUser(null);
-  };
+	const logout = () => {
+		logoutUser().catch(() => {});
 
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        token,
-        login,
-        updatePasswordChanged,
-        logout,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
+		setAccessToken(null);
+		setToken(null);
+		setUser(null);
+	};
+
+	return (
+		<AuthContext.Provider
+			value={{
+				user,
+				token,
+				loading,
+				login,
+				updatePasswordChanged,
+				logout,
+			}}
+		>
+			{children}
+		</AuthContext.Provider>
+	);
 }
 
 export function useAuth() {
-  const context = useContext(AuthContext);
+	const context = useContext(AuthContext);
 
-  if (!context) {
-    throw new Error("useAuth must be used inside AuthProvider");
-  }
+	if (!context) {
+		throw new Error("useAuth must be used inside AuthProvider");
+	}
 
-  return context;
+	return context;
 }

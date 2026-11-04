@@ -1,5 +1,4 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import AppLayout from "./components/AppLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -14,87 +13,95 @@ import EmployeesPage from "./pages/EmployeesPage";
 import ChangePasswordPage from "./pages/ChangePasswordPage";
 
 function HomeRedirect() {
-  const { user, token } = useAuth();
+	const { user, token, loading } = useAuth();
 
-  if (user && token) {
-    return <Navigate to="/dashboard" replace />;
-  }
+	if (loading) {
+		return (
+			<div className="flex min-h-screen items-center justify-center text-sm text-slate-500">
+				Loading...
+			</div>
+		);
+	}
 
-  return <LoginPage />;
+	if (user && token) {
+		return <Navigate to="/dashboard" replace />;
+	}
+
+	return <LoginPage />;
 }
 
 export default function App() {
-  return (
-    <BrowserRouter>
-      <AuthProvider>
-        <Routes>
-          <Route path="/" element={<HomeRedirect />} />
+	return (
+		<BrowserRouter>
+			<AuthProvider>
+				<Routes>
+					<Route path="/" element={<HomeRedirect />} />
 
-          <Route
-            element={
-              <ProtectedRoute>
-                <AppLayout />
-              </ProtectedRoute>
-            }
-          >
-            <Route path="/dashboard" element={<DashboardPage />} />
+					<Route
+						element={
+							<ProtectedRoute>
+								<AppLayout />
+							</ProtectedRoute>
+						}
+					>
+						<Route path="/dashboard" element={<DashboardPage />} />
 
-            <Route path="/announcements" element={<AnnouncementsPage />} />
+						<Route path="/announcements" element={<AnnouncementsPage />} />
 
-            <Route
-              path="/announcements/:id"
-              element={<AnnouncementDetailPage />}
-            />
+						<Route
+							path="/announcements/:id"
+							element={<AnnouncementDetailPage />}
+						/>
 
-            <Route
-              path="/announcements/create"
-              element={
-                <ProtectedRoute allowedRoles={["HR"]}>
-                  <CreateAnnouncementPage />
-                </ProtectedRoute>
-              }
-            />
+						<Route
+							path="/announcements/create"
+							element={
+								<ProtectedRoute allowedRoles={["HR"]}>
+									<CreateAnnouncementPage />
+								</ProtectedRoute>
+							}
+						/>
 
-            <Route
-              path="/announcements/:id/edit"
-              element={
-                <ProtectedRoute allowedRoles={["HR"]}>
-                  <EditAnnouncementPage />
-                </ProtectedRoute>
-              }
-            />
+						<Route
+							path="/announcements/:id/edit"
+							element={
+								<ProtectedRoute allowedRoles={["HR"]}>
+									<EditAnnouncementPage />
+								</ProtectedRoute>
+							}
+						/>
 
-            <Route
-              path="/announcements/:id/acknowledgement-tracking"
-              element={
-                <ProtectedRoute allowedRoles={["HR"]}>
-                  <AcknowledgementTrackingPage />
-                </ProtectedRoute>
-              }
-            />
+						<Route
+							path="/announcements/:id/acknowledgement-tracking"
+							element={
+								<ProtectedRoute allowedRoles={["HR"]}>
+									<AcknowledgementTrackingPage />
+								</ProtectedRoute>
+							}
+						/>
 
-            <Route
-              path="/employees"
-              element={
-                <ProtectedRoute allowedRoles={["HR"]}>
-                  <EmployeesPage />
-                </ProtectedRoute>
-              }
-            />
-          </Route>
+						<Route
+							path="/employees"
+							element={
+								<ProtectedRoute allowedRoles={["HR"]}>
+									<EmployeesPage />
+								</ProtectedRoute>
+							}
+						/>
+					</Route>
 
-          <Route
-            path="/change-password"
-            element={
-              <ProtectedRoute>
-                <ChangePasswordPage />
-              </ProtectedRoute>
-            }
-          />
+					<Route
+						path="/change-password"
+						element={
+							<ProtectedRoute>
+								<ChangePasswordPage />
+							</ProtectedRoute>
+						}
+					/>
 
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </AuthProvider>
-    </BrowserRouter>
-  );
+					<Route path="*" element={<Navigate to="/" replace />} />
+				</Routes>
+			</AuthProvider>
+		</BrowserRouter>
+	);
 }

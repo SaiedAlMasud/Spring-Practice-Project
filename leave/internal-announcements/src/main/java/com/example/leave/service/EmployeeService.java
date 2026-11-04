@@ -23,15 +23,18 @@ public class EmployeeService {
     private final EmployeeRepository employeeRepository;
     private final DepartmentRepository departmentRepository;
     private final PasswordEncoder passwordEncoder;
+    private final RefreshTokenService refreshTokenService;
 
     public EmployeeService(
             EmployeeRepository employeeRepository,
             DepartmentRepository departmentRepository,
-            PasswordEncoder passwordEncoder
+            PasswordEncoder passwordEncoder,
+            RefreshTokenService refreshTokenService
     ) {
         this.employeeRepository = employeeRepository;
         this.departmentRepository = departmentRepository;
         this.passwordEncoder = passwordEncoder;
+        this.refreshTokenService = refreshTokenService;
     }
 
     @Transactional
@@ -114,6 +117,10 @@ public class EmployeeService {
         }
 
         target.setActive(active);
+
+        if (!active) {
+            refreshTokenService.revokeAll(target.getId());
+        }
     }
     @Transactional
     public void resetPassword(
@@ -138,6 +145,7 @@ public class EmployeeService {
 
         target.setPassword(passwordEncoder.encode(request.getNewPassword()));
         target.setMustChangePassword(true);
+        refreshTokenService.revokeAll(target.getId());
     }
 
 
