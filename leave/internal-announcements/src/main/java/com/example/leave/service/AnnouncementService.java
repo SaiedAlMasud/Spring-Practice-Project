@@ -135,14 +135,43 @@ public class AnnouncementService {
     }
 
     @Transactional(readOnly = true)
-    public AnnouncementResponse getAnnouncementById(Long id) {
+    public AnnouncementResponse getAnnouncementById(
+            Long id,
+            String requesterEmail
+    ) {
+        Employee requester = employeeRepository
+                .findByEmailIgnoreCase(requesterEmail)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "Employee not found"
+                ));
+
         Announcement announcement = announcementRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Announcement not found"
                 ));
 
-        return toResponse(announcement);
+        // HR সব announcement দেখতে পারে
+        if (requester.getRole() == Role.HR) {
+            return toResponse(announcement);
+        }
+
+        boolean active = !announcement.isArchived()
+                && announcement.getExpiresAt().isAfter(OffsetDateTime.now());
+
+        boolean visibleToDepartment = announcement.getTargetDepartment() == null
+                || announcement.getTargetDepartment().getId()
+                .equals(requester.getDepartment().getId());
+
+        if (!active || !visibleToDepartment) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Announcement not found"
+            );
+        }
+
+        return toResponse(announcement, requesterEmail);
     }
 
     @Transactional(readOnly = true)

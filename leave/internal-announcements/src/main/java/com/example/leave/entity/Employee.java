@@ -3,6 +3,9 @@ package com.example.leave.entity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+
+import java.time.OffsetDateTime;
+
 @Getter
 @Setter
 @Entity
@@ -35,6 +38,13 @@ public class Employee {
     @Column(name = "must_change_password", nullable = false,
             columnDefinition = "boolean default false")
     private boolean mustChangePassword = false;
+
+    @Column(name = "failed_login_attempts", nullable = false,
+            columnDefinition = "integer default 0")
+    private int failedLoginAttempts = 0;
+
+    @Column(name = "locked_until")
+    private OffsetDateTime lockedUntil;
 
     public Employee(){
 

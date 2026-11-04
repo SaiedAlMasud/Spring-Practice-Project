@@ -114,9 +114,10 @@ public class AnnouncementController {
 
     @GetMapping("/{id}")
     public AnnouncementResponse getAnnouncementById(
-            @PathVariable Long id
+            @PathVariable Long id,
+            Authentication authentication
     ) {
-        return announcementService.getAnnouncementById(id);
+        return announcementService.getAnnouncementById(id, authentication.getName());
     }
 
     @PutMapping("/{id}")

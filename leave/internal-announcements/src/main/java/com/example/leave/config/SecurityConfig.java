@@ -1,4 +1,3 @@
-
 package com.example.leave.config;
 
 import com.example.leave.security.JwtAuthenticationFilter;
@@ -44,6 +43,16 @@ public class SecurityConfig {
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**"
                         ).permitAll()
+
+                        // শুধু HR
+                        .requestMatchers("/api/employees/**").hasRole("HR")
+                        .requestMatchers("/api/dashboard").hasRole("HR")
+                        .requestMatchers(HttpMethod.GET, "/api/announcements/manage").hasRole("HR")
+                        .requestMatchers(HttpMethod.POST, "/api/announcements").hasRole("HR")
+                        .requestMatchers(HttpMethod.PUT, "/api/announcements/*").hasRole("HR")
+                        .requestMatchers(HttpMethod.PATCH, "/api/announcements/*/archive").hasRole("HR")
+                        .requestMatchers(HttpMethod.GET, "/api/announcements/*/acknowledgement-tracking").hasRole("HR")
+
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(
