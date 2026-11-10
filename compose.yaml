@@ -16,11 +16,11 @@ services:
           retries: 10
 
   backend:
-    image: saiedalmasud1/internal-announcements-backend:latest
+    image: "saiedalmasud1/internal-announcements-backend:0.0.1-SNAPSHOT"
     build:
       context: ./leave/internal-announcements
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/leave_db
       DB_USERNAME: ${DB_USERNAME}
@@ -31,10 +31,13 @@ services:
         condition: service_healthy
 
   frontend:
-    image: saiedalmasud1/internal-announcements-frontend:latest
-    build: ./internal-announcements-frontend
+    image: "saiedalmasud1/internal-announcements-frontend:0.0.0"
+    build:
+      context: ./internal-announcements-frontend
+      args:
+        VITE_API_URL: http://localhost:8080/api
     ports:
-      - "5173:5173"
+      - "127.0.0.1:5173:80"
     depends_on:
       - backend
 

@@ -1,5 +1,12 @@
 # React + TypeScript + Vite
 
+## Production Docker build
+
+The frontend Dockerfile builds the Vite app and serves its `dist` output with
+Nginx. `VITE_API_URL` is embedded into the frontend at build time; production
+uses the same-origin `/api` path by default, while the local Compose setup
+builds with `http://localhost:8080/api`.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

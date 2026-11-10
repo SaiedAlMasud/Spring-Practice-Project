@@ -40,7 +40,7 @@ export interface Department {
 }
 
 export const getAnnouncements = async (
-  params?: Record<string, string | number>
+  params?: Record<string, string | number | undefined>
 ): Promise<AnnouncementPage> => {
   const response = await api.get<AnnouncementPage>(
     "/announcements",
@@ -61,7 +61,7 @@ export const getAnnouncement = async (
 };
 
 export const getManagedAnnouncements = async (
-  params?: Record<string, string | number>
+  params?: Record<string, string | number | undefined>
 ): Promise<AnnouncementPage> => {
   const response = await api.get<AnnouncementPage>(
     "/announcements/manage",
