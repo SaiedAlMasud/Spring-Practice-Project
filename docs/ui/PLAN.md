@@ -15,6 +15,14 @@ Rule: do one item at a time, `pnpm build && pnpm lint` must pass, commit, tick t
 - [x] Shared components: Modal/ConfirmDialog, Toast, Skeleton, EmptyState, ErrorState, ProgressBar, StatCard
 - [x] AppShell: Sidebar + Topbar, role-based nav, mobile drawer, dark mode toggle
 
+## Phase 1 fixes
+- [x] AppLayout: fixed desktop sidebar, adjacent scrollable content, Topbar-controlled mobile drawer
+- [x] Dark mode: semantic overrides for every color token, persisted selection, system preference fallback
+- [x] Mount one token-themed Sonner toaster at the app root
+- [x] Button loading disables interaction and uses Spinner; remove undefined danger-hover token
+- [x] Add shared Spinner, Checkbox, Switch, Avatar, and PageHeader
+- [x] Refresh TOKENS.md and AUDIT.md; align SCREENS.md routes with App.tsx
+
 ## Phase 2 — Auth screens
 - [ ] Login
 - [ ] Force change password / Account change password
@@ -39,5 +47,6 @@ Rule: do one item at a time, `pnpm build && pnpm lint` must pass, commit, tick t
 - [ ] Final screenshots to `docs/ui/after/`, regression check of all flows
 
 ## Progress notes (agent writes here when ending a session)
-- Phase 1 complete: tokens CSS variables, cn() utility, all shared UI components (Button, Input, Textarea, Select, Badge, Card, Table, Pagination, SearchInput, Tabs, Dialog, ConfirmDialog, Toast, Skeleton, EmptyState, ErrorState, ProgressBar, StatCard), AppShell (Sidebar + Topbar + layout). Dark mode toggle added (bonus). Logo added to src/assets/pridesys-logo.svg. Portal renamed to "PrideSys internal announcement" across docs.
-- Next: stop for browser review of AppShell before starting Phase 2 (auth screens).
+- Phase 1 and the Phase 1 fixes are complete. LoginPage.tsx has a separate uncommitted redesign; it was intentionally left untouched.
+- The production build passes. Repository-wide lint remains blocked by pre-existing errors in AuthContext.tsx, ChangePasswordPage.tsx, EmployeesPage.tsx, AcknowledgementTrackingPage.tsx, AnnouncementsPage.tsx, DashboardPage.tsx, and EditAnnouncementPage.tsx; changed files pass ESLint directly.
+- Next: review the shell in the browser at desktop and 360px, in light and dark mode. Phase 2 has not started.
