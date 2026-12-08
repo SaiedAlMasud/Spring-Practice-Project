@@ -24,7 +24,7 @@ export function Topbar({ menuOpen, onMenuClick }: TopbarProps) {
 
 	const toggleDarkMode = () => setDarkMode((prev) => !prev);
 
-	const isAuthRoute = ["/login", "/change-password"].includes(location.pathname);
+	const isAuthRoute = location.pathname === "/login";
 
 	if (isAuthRoute) {
 		return null;

@@ -4,7 +4,7 @@
 **Audited app:** `internal-announcements-frontend/` (React 19, TypeScript, Vite, Tailwind CSS v4, React Router 7, Axios)
 **Portal:** PrideSys internal announcement  
 **Backend contract:** `docs/api.md` (fixed; UI must adapt)
-**Status:** Phase 1 foundation and follow-up fixes are implemented. Auth and application pages still need the planned redesign.
+**Status:** Phase 1 foundation/fixes and Phase 2 authentication screens are implemented. Employee and HR pages still need the planned redesign.
 
 ## 1. Tech stack and validation
 
@@ -16,7 +16,7 @@
 | Icons / charts | `lucide-react` / `recharts` |
 | Package manager | pnpm |
 
-`pnpm --dir internal-announcements-frontend build` passes. `pnpm --dir internal-announcements-frontend lint` currently fails on existing issues outside the Phase 1 fix scope: `AuthContext.tsx` Fast Refresh export warning/error, `any` catches in `ChangePasswordPage.tsx` and `EmployeesPage.tsx`, and `set-state-in-effect` violations in several data pages. `AnnouncementsPage.tsx` also has an unnecessary hook dependency warning. Changed files were linted directly and pass ESLint.
+`pnpm --dir internal-announcements-frontend build` passes. Repository-wide lint has pre-existing errors in untouched files: `AuthContext.tsx` (Fast Refresh export), `EmployeesPage.tsx` (`any` and effect lint), and `AcknowledgementTrackingPage.tsx`, `AnnouncementsPage.tsx`, `DashboardPage.tsx`, and `EditAnnouncementPage.tsx` (effect lint). `AnnouncementsPage.tsx` also has an unnecessary hook dependency warning. Files changed for the password screens pass targeted ESLint.
 
 ## 2. Current routes
 
@@ -39,8 +39,8 @@ There is no explicit `/login` route. Unmatched URLs, including `/login`, return 
 
 | Page | Current responsibilities | Remaining UI work |
 |---|---|---|
-| `LoginPage.tsx` | Login form, errors for 401/429/403/network, forced password-change navigation | Phase 2 redesign is not complete. The current worktree has an uncommitted shared-component redesign; leave that change untouched until instructed. |
-| `ChangePasswordPage.tsx` | Current/new/confirm password, API submit, logout on success | Still uses `alert()`, legacy hardcoded styling, and `any` in its catch. |
+| `LoginPage.tsx` | Token-styled centered login form, 401/429/403/network errors, password visibility toggle, forced password-change navigation | Phase 2 redesign is complete; verify the login and lockout states in the browser. |
+| `ChangePasswordPage.tsx` | Current/new/confirm password, 8-character minimum and match validation, API submit, success toast, logout and login redirect | Forced users see a centered card; voluntary users see the AppShell and PageHeader. The backend enforces the 72-character maximum; the UI displays it as a password rule without changing the existing client validation. |
 | `DashboardPage.tsx` | Loads HR or employee dashboard, refresh, skeleton and error/retry | Uses legacy page wrapper and dashboard-specific styling/components. |
 | `AnnouncementsPage.tsx` | Role-specific feed/manage list, search, type filter, pagination, archive | Legacy styling; `window.confirm`; loading and action states need shared components; large component. |
 | `AnnouncementDetailPage.tsx` | Loads detail; policy acknowledgement and 409 handling | Legacy styling and loading state; acknowledgement confirmation/success UX needs refinement. |
@@ -76,7 +76,7 @@ Not all legacy pages/components have been migrated to semantic tokens yet. Dashb
 
 - Several data pages still need consistent skeleton, empty, and retryable error states.
 - Destructive actions still use `window.confirm()` in announcements and employee management.
-- Toast infrastructure is mounted, but existing pages have not yet been migrated to use it.
+- Change-password success uses the shared toast; other pages still need migration from inline feedback.
 - The design brief calls for responsive table behavior at 360px, keyboard/focus review, and accessible dialogs/toasts; these remain to be tested.
 - Create/Edit forms duplicate markup and are candidates for shared form UI.
 - Dates are formatted inconsistently across pages.
@@ -88,4 +88,4 @@ The existing access token remains in memory; the refresh token remains an HttpOn
 
 ## 8. Plan status
 
-Phase 1 foundation and its layout, theme, toast, button, and shared-component fixes are complete. Phase 2 (Auth screens) is next, but must wait for maintainer approval. See `PLAN.md` for the itemized checklist.
+Phase 1 foundation/fixes and Phase 2 Auth screens are complete. Phase 3 Employee screens are next; wait for maintainer approval before starting. See `PLAN.md` for the itemized checklist.

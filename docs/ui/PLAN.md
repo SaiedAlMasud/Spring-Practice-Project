@@ -25,7 +25,7 @@ Rule: do one item at a time, `pnpm build && pnpm lint` must pass, commit, tick t
 
 ## Phase 2 — Auth screens
 - [x] Login
-- [ ] Force change password / Account change password
+- [x] Force change password / Account change password
 
 ## Phase 3 — Employee screens
 - [ ] Employee dashboard
@@ -47,6 +47,6 @@ Rule: do one item at a time, `pnpm build && pnpm lint` must pass, commit, tick t
 - [ ] Final screenshots to `docs/ui/after/`, regression check of all flows
 
 ## Progress notes (agent writes here when ending a session)
-- Phase 1 and its fixes are complete. Phase 2 Login is complete; the existing login call, error-status mapping, and redirects remain intact.
-- The production build passes. Repository-wide lint remains blocked by pre-existing errors in AuthContext.tsx, ChangePasswordPage.tsx, EmployeesPage.tsx, AcknowledgementTrackingPage.tsx, AnnouncementsPage.tsx, DashboardPage.tsx, and EditAnnouncementPage.tsx; changed files pass ESLint directly.
-- Next: Phase 2 Force change password / Account change password. Do not start it until requested.
+- Phase 1 and its fixes are complete. Phase 2 Login and Change Password are complete; existing auth/API flow, validation, and redirects remain intact.
+- The production build passes. Repository-wide lint remains blocked by pre-existing errors in AuthContext.tsx, EmployeesPage.tsx, AcknowledgementTrackingPage.tsx, AnnouncementsPage.tsx, DashboardPage.tsx, and EditAnnouncementPage.tsx; changed files pass ESLint directly.
+- Next: Phase 3 Employee dashboard. Do not start it until requested.
