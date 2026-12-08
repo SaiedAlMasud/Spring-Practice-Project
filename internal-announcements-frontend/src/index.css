@@ -95,6 +95,57 @@
   --spacing-20: 5rem;
 }
 
+.dark {
+  --color-background: #0F172A;
+  --color-surface: #243247;
+  --color-border: #334155;
+  --color-border-hover: #475569;
+  --color-border-subtle: #293548;
+  --color-text-primary: #F8FAFC;
+  --color-text-secondary: #CBD5E1;
+  --color-text-muted: #94A3B8;
+  --color-text-inverse: #0F172A;
+
+  --color-primary: #A5B4FC;
+  --color-primary-hover: #C7D2FE;
+  --color-primary-active: #818CF8;
+  --color-primary-light: #252A55;
+
+  --color-success: #4ADE80;
+  --color-success-light: #052E16;
+  --color-success-text: #BBF7D0;
+
+  --color-warning: #FBBF24;
+  --color-warning-light: #422006;
+  --color-warning-text: #FDE68A;
+
+  --color-danger: #F87171;
+  --color-danger-light: #450A0A;
+  --color-danger-text: #FECACA;
+
+  --color-info: #A5B4FC;
+  --color-info-light: #252A55;
+
+  --color-badge-general-bg: #172554;
+  --color-badge-general-text: #BFDBFE;
+  --color-badge-policy-bg: #2E1065;
+  --color-badge-policy-text: #DDD6FE;
+
+  --color-badge-status-active-bg: #052E16;
+  --color-badge-status-active-text: #BBF7D0;
+  --color-badge-status-pending-bg: #422006;
+  --color-badge-status-pending-text: #FDE68A;
+  --color-badge-status-expired-bg: #450A0A;
+  --color-badge-status-expired-text: #FECACA;
+  --color-badge-status-archived-bg: #293548;
+  --color-badge-status-archived-text: #CBD5E1;
+
+  --color-badge-hr-bg: #2E1065;
+  --color-badge-hr-text: #DDD6FE;
+  --color-badge-employee-bg: #172554;
+  --color-badge-employee-text: #BFDBFE;
+}
+
 html,
 body {
   background-color: var(--color-background);

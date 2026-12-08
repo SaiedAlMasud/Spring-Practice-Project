@@ -11,16 +11,15 @@ interface TopbarProps {
 }
 
 export function Topbar({ menuOpen, onMenuClick }: TopbarProps) {
-	const [darkMode, setDarkMode] = useState(false);
+	const [darkMode, setDarkMode] = useState(() =>
+		document.documentElement.classList.contains("dark"),
+	);
 	const { user, logout } = useAuth();
 	const location = useLocation();
 
 	useEffect(() => {
-		if (darkMode) {
-			document.documentElement.classList.add("dark");
-		} else {
-			document.documentElement.classList.remove("dark");
-		}
+		document.documentElement.classList.toggle("dark", darkMode);
+		window.localStorage.setItem("pridesys-theme", darkMode ? "dark" : "light");
 	}, [darkMode]);
 
 	const toggleDarkMode = () => setDarkMode((prev) => !prev);
