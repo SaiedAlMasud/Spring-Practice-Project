@@ -10,7 +10,7 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-	({ className, variant = "primary", size = "md", asChild = false, loading, ...props }, ref) => {
+	({ className, variant = "primary", size = "md", asChild = false, loading, disabled, ...props }, ref) => {
 		const Comp = asChild ? Slot : "button";
 
 		const variants = {
@@ -19,7 +19,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 				"bg-surface border border-border text-text-primary hover:bg-surface/80 shadow-sm",
 			ghost:
 				"bg-transparent text-text-secondary hover:bg-surface/50",
-			danger: "bg-danger text-text-inverse hover:bg-danger-active shadow-sm",
+			danger: "bg-danger text-text-inverse hover:bg-danger/90 shadow-sm",
 		};
 
 		const sizes = {
@@ -31,11 +31,13 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 		return (
 			<Comp
 				ref={ref}
+				disabled={disabled || loading}
+				aria-busy={loading || undefined}
 				className={cn(
 					"inline-flex items-center justify-center rounded-default font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-light focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
 					variants[variant],
 					sizes[size],
-					loading && "opacity-70",
+					loading && "pointer-events-none opacity-70",
 					className,
 				)}
 				{...props}
