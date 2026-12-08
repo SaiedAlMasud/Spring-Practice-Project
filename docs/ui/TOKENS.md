@@ -1,8 +1,8 @@
 # Design Tokens — PrideSys internal announcement
 
-**Status:** Proposed — awaiting human approval before any UI code is written.  
+**Status:** Approved.
 **Target:** Production-grade internal SaaS (Linear / Notion / Vercel polish), light mode first, dark mode as `dark:` bonus.  
-**Implementation:** Tailwind CSS v4 CSS variables (`@theme` block in `src/index.css` or a dedicated `src/css/tokens.css`). Pages must **never** hardcode colors — they reference semantic tokens only.
+**Implementation:** Tailwind CSS v4 variables in `internal-announcements-frontend/src/index.css`. Pages should use semantic tokens rather than hardcoded colors.
 
 > `DESIGN_BRIEF.md` palette (teal `#0DEEE7`, violet `#B79CFF`, amber `#FFC857`, navy `#070D48`) was considered. Those are too saturated for a calm product UI and fail WCAG AA in several combinations. Proposing a calmer **navy/indigo slate** palette below, keeping violet/amber as semantic accent hues for POLICY badges and warnings where they pass contrast.
 
@@ -10,7 +10,7 @@
 
 ## 1. Color tokens
 
-All values are hex. Light mode defaults; dark mode overrides use `dark:` variants (see §6).
+All values are hex. Light mode defaults; dark mode overrides are declared under `.dark` in `src/index.css` (see §6).
 
 ### Semantic surface colors
 
@@ -224,20 +224,22 @@ Variants: `primary`, `secondary`, `ghost`, `danger`. Sizes: `sm`, `md`, `lg`. St
 
 ---
 
-## 6. Dark mode (`dark:`)
+## 6. Dark mode
 
-Light mode first. Dark mode is a bonus implemented via Tailwind `dark:` class strategy (`.dark` class on `<html>` or root, toggled from top bar).
+Dark mode is implemented by applying `.dark` to `<html>`. The top-bar toggle persists the choice in `localStorage` (`pridesys-theme`); when no choice is saved, the system color-scheme preference is used.
 
-Dark overrides (proposed values; to be tuned when dark mode is implemented):
+All semantic color tokens above have dark-mode overrides in `src/index.css`. The main surface values are:
 
 | Token | Dark (hex) |
 |-------|------------|
-| `--color-background` | `#0F172A` (slate-900) |
-| `--color-surface` | `#1E293B` (slate-800) |
+| `--color-background` | `#0F172A` |
+| `--color-surface` | `#243247` |
 | `--color-border` | `#334155` (slate-700) |
 | `--color-text-primary` | `#F8FAFC` (slate-50) |
-| `--color-text-secondary` | `#CBD5E1` (slate-400) |
-| `--color-text-muted` | `#64748B` (slate-500) |
+| `--color-text-secondary` | `#CBD5E1` |
+| `--color-text-muted` | `#94A3B8` |
+
+The dark surface/background contrast ratio is approximately 1.38:1, keeping cards and inputs distinguishable from the page while preserving a subdued dark theme.
 
 Charts and SVG fills must use token-based colors (not hardcoded hex from `chartTheme.ts`) so they adapt to dark mode.
 
@@ -245,9 +247,9 @@ Charts and SVG fills must use token-based colors (not hardcoded hex from `chartT
 
 ## 7. Implementation notes for Phase 1
 
-1. Create `src/css/tokens.css` (or add to `src/index.css`) with a Tailwind v4 `@theme` block exposing all `--color-*`, `--radius-*`, `--shadow-*`, `--spacing-*`, `--text-*` variables.
-2. Add `cn()` utility (`clsx` + `tailwind-merge`) in `src/lib/utils.ts` — both are allowed dependencies per `AGENTS.md`.
-3. Every page/component must use `cn(...)` + token-based classes. Banlist: hardcoded `bg-*`/`text-*`/`border-*` color classes that aren't semantic token wrappers, `outline-none` without a focus replacement, any `any`/`ts-ignore`.
-4. Font: import Inter in `index.html` or via CSS `@font-face`/Google Fonts; set `font-sans` on root.
+1. The Tailwind v4 `@theme` block in `src/index.css` exposes the color, radius, shadow, spacing, and typography variables.
+2. `cn()` in `src/lib/utils.ts` combines `clsx` with `tailwind-merge`.
+3. Keep UI colors semantic, preserve visible focus styles, and avoid `any`/`ts-ignore`.
+4. Inter is imported in `src/index.css` and configured as the root font stack.
 
-**No UI code will be written until these tokens are approved.**
+The token foundation is approved and implemented; continue to use semantic tokens in redesigned screens.

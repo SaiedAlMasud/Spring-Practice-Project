@@ -1,209 +1,91 @@
 # UI Audit — PrideSys internal announcement
 
 **Date:** 2026-12-08  
-**Audited app:** `internal-announcements-frontend/` (React 19 + TS + Vite + Tailwind CSS v4 + React Router 7 + Axios)  
+**Audited app:** `internal-announcements-frontend/` (React 19, TypeScript, Vite, Tailwind CSS v4, React Router 7, Axios)
 **Portal:** PrideSys internal announcement  
-**Backend contract:** `docs/api.md` (fixed, UI must adapt)  
-**Status:** Functional but not production-grade; needs a full UI redesign per `DESIGN_BRIEF.md`.
+**Backend contract:** `docs/api.md` (fixed; UI must adapt)
+**Status:** Phase 1 foundation and follow-up fixes are implemented. Auth and application pages still need the planned redesign.
 
----
-
-## 1. Tech stack & build
+## 1. Tech stack and validation
 
 | Item | Value |
-|------|-------|
-| Framework | React 19, TypeScript (strict), Vite |
-| Styling | Tailwind CSS v4 (`@tailwindcss/vite`), only `@import "tailwindcss"` in `src/index.css`; **no `tailwind.config.js`**, **no CSS variables**, **no design tokens** |
-| Routing | React Router 7 (`BrowserRouter`), single `App.tsx` |
-| Data | Axios (`src/services/api.ts`) with auth + refresh-token interceptors, `withCredentials: true` |
-| Icons | `lucide-react` |
-| Charts | `recharts` (dashboard only) |
-| Lint | ESLint (flat config), Biome dev dep (not wired) |
+|---|---|
+| Styling | Tailwind CSS v4 with semantic CSS variables in `src/index.css` |
+| Routing | React Router 7 in `src/App.tsx` |
+| API client | Axios in `src/services/api.ts`; auth and refresh interceptors are unchanged |
+| Icons / charts | `lucide-react` / `recharts` |
 | Package manager | pnpm |
 
-Routes are **not** to be renamed (per `SCREENS.md`/`AGENTS.md`).
+`pnpm --dir internal-announcements-frontend build` passes. `pnpm --dir internal-announcements-frontend lint` currently fails on existing issues outside the Phase 1 fix scope: `AuthContext.tsx` Fast Refresh export warning/error, `any` catches in `ChangePasswordPage.tsx` and `EmployeesPage.tsx`, and `set-state-in-effect` violations in several data pages. `AnnouncementsPage.tsx` also has an unnecessary hook dependency warning. Changed files were linted directly and pass ESLint.
 
----
+## 2. Current routes
 
-## 2. Route inventory (from `src/App.tsx`)
+| Route | Screen | Guard / role |
+|---|---|---|
+| `/` | `HomeRedirect` renders `LoginPage` signed out, otherwise redirects to dashboard | Public |
+| `/dashboard` | `DashboardPage` | Authenticated HR / EMPLOYEE |
+| `/announcements` | `AnnouncementsPage` | Authenticated HR / EMPLOYEE |
+| `/announcements/:id` | `AnnouncementDetailPage` | Authenticated HR / EMPLOYEE |
+| `/announcements/create` | `CreateAnnouncementPage` | HR |
+| `/announcements/:id/edit` | `EditAnnouncementPage` | HR |
+| `/announcements/:id/acknowledgement-tracking` | `AcknowledgementTrackingPage` | HR |
+| `/employees` | `EmployeesPage` | HR |
+| `/change-password` | `ChangePasswordPage` | Authenticated |
+| `*` | Navigate to `/` | Any |
 
-| Route | Page | Guard | Role | Purpose |
-|-------|------|-------|------|---------|
-| `/` | `HomeRedirect` | — | public | Redirects to `/dashboard` if authed, else `/login` |
-| `/login` | `LoginPage` | — | public | Email + password, 401/429/403 errors |
-| `/change-password` | `ChangePasswordPage` | ProtectedRoute | any | Forced or voluntary password change |
-| `/dashboard` | `DashboardPage` | ProtectedRoute | HR / EMPLOYEE | Role-based dashboard (KPIs, charts, lists) |
-| `/announcements` | `AnnouncementsPage` | ProtectedRoute | HR / EMPLOYEE | Feed (employee) / manage table (HR): search, type filter, pagination, archive |
-| `/announcements/:id` | `AnnouncementDetailPage` | ProtectedRoute | any | Detail body, type, expiry, acknowledge (POLICY), 409 state |
-| `/announcements/create` | `CreateAnnouncementPage` | ProtectedRoute | HR | Create form: title, body, type, department, expiry |
-| `/announcements/:id/edit` | `EditAnnouncementPage` | ProtectedRoute | HR | Edit form (same fields) |
-| `/announcements/:id/acknowledgement-tracking` | `AcknowledgementTrackingPage` | ProtectedRoute | HR | Total / acknowledged / pending, completion %, progress bar |
-| `/employees` | `EmployeesPage` | ProtectedRoute | HR | List, create, activate/deactivate, reset password |
-| `*` | `Navigate to "/"` | — | any | Fallback |
+There is no explicit `/login` route. Unmatched URLs, including `/login`, return to `/`; when signed out, the root route renders the login screen. `ChangePasswordPage` currently navigates to `/login` after logout and therefore relies on this fallback. The other suggested HR-specific routes in earlier screen notes are also not declared; see `SCREENS.md`.
 
-No dedicated 401/403/404 error pages exist (they fall back to the home redirect or inline error divs).
+## 3. Page responsibilities and remaining work
 
----
+| Page | Current responsibilities | Remaining UI work |
+|---|---|---|
+| `LoginPage.tsx` | Login form, errors for 401/429/403/network, forced password-change navigation | Phase 2 redesign is not complete. The current worktree has an uncommitted shared-component redesign; leave that change untouched until instructed. |
+| `ChangePasswordPage.tsx` | Current/new/confirm password, API submit, logout on success | Still uses `alert()`, legacy hardcoded styling, and `any` in its catch. |
+| `DashboardPage.tsx` | Loads HR or employee dashboard, refresh, skeleton and error/retry | Uses legacy page wrapper and dashboard-specific styling/components. |
+| `AnnouncementsPage.tsx` | Role-specific feed/manage list, search, type filter, pagination, archive | Legacy styling; `window.confirm`; loading and action states need shared components; large component. |
+| `AnnouncementDetailPage.tsx` | Loads detail; policy acknowledgement and 409 handling | Legacy styling and loading state; acknowledgement confirmation/success UX needs refinement. |
+| `CreateAnnouncementPage.tsx` | Departments, create form, expiry validation, submit | Legacy styling and inline form/error states; shares form structure with Edit. |
+| `EditAnnouncementPage.tsx` | Loads announcement/departments, edit and save | Legacy styling and duplicated form structure; large component. |
+| `AcknowledgementTrackingPage.tsx` | Tracking counts, completion percentage and progress | Still hand-rolled styling/progress; needs shared async states. |
+| `EmployeesPage.tsx` | Employee list, create, status toggle, password reset | Legacy styling, `window.confirm`, custom modal and `any` catch; large component. |
 
-## 3. Page inventory
+Existing API service calls and payloads are documented in `docs/api.md`; do not change their contracts.
 
-### 3.1 `LoginPage.tsx` (`/login`)
-- **Data:** email, password form.
-- **Actions:** sign in; on `mustChangePassword` → `/change-password`, else `/dashboard`.
-- **API:** `POST /api/auth/login`.
-- **States:** loading (button disabled), error (401 invalid creds, 429 lockout message, 403 deactivated, network).
-- **Problems:** inline styles only; hardcoded `bg-blue-600`/`border-blue-500`; no toast; error is a raw inline div; `bg-slate-100` page bg inconsistent with app `bg-slate-50`.
+## 4. Shared UI and shell
 
-### 3.2 `ChangePasswordPage.tsx` (`/change-password`)
-- **Data:** currentPassword, newPassword, confirmPassword.
-- **Actions:** change password → alert + logout + navigate `/login`.
-- **API:** `POST /api/account/change-password`.
-- **Problems:** uses `alert()`; inline styles; hardcoded colors; no field-level validation messages; any-typed catch (`err: any`).
+### `src/components/ui/`
 
-### 3.3 `DashboardPage.tsx` (`/dashboard`)
-- **Data:** HR or Employee dashboard payload based on role.
-- **Actions:** refresh on demand.
-- **API:** `GET /api/dashboard` (HR) or `GET /api/dashboard/employee` (employee).
-- **States:** loading skeleton, error + retry, content.
-- **Problems:** delegates all UI to dashboard sub-components (good), but page wrapper is plain `bg-slate-50` with no shared page shell/header pattern.
+- `Button` (primary/secondary/ghost/danger, sm/md/lg, loading), `Input`, `Textarea`, `Select`, `Checkbox`, `Switch`
+- `Badge`, `Avatar`, `Card` (Header/Title/Content/Footer), `Table` (Thead/Tbody/Tr/Th/Td)
+- `Pagination`, `SearchInput`, `Tabs` (List/Trigger/Content), `PageHeader`
+- `Dialog`, `ConfirmDialog`, `Toast` (Sonner `Toaster`), `Skeleton`, `EmptyState`, `ErrorState`, `Spinner`, `ProgressBar`, `StatCard`
 
-### 3.4 `AnnouncementsPage.tsx` (`/announcements`)
-- **Data:** paginated announcement list (feed or manage), search, type filter.
-- **Actions:** search, type filter, pagination, archive (HR, `window.confirm`), create link (HR).
-- **API:** `GET /api/announcements` or `/api/announcements/manage`, `PATCH /api/announcements/{id}/archive`.
-- **States:** loading ("Loading announcements…" text only), error + retry, empty, success/action error inline divs.
-- **Problems:** 469-line monolithic file; mixed fetch + logic + UI; inline `window.confirm`; no skeleton; no toast; inline color classes everywhere; date formatting via `toLocaleDateString()` (no options) inconsistent with `helpers.ts`.
+`cn()` in `src/lib/utils.ts` combines `clsx` and `tailwind-merge`. Components use semantic token classes. `Toast` is mounted once in `App.tsx`; its background, text, and border use CSS token variables.
 
-### 3.5 `AnnouncementDetailPage.tsx` (`/announcements/:id`)
-- **Data:** single announcement.
-- **Actions:** acknowledge (POLICY, employee), 409 handling.
-- **API:** `GET /api/announcements/{id}`, `POST /api/announcements/{id}/acknowledge`.
-- **States:** loading (centered text), error (no announcement), success, submitting.
-- **Problems:** no skeleton; inline colors; no confirm before acknowledge (brief says "clear confirmation"); success is inline paragraph.
+### Shell
 
-### 3.6 `CreateAnnouncementPage.tsx` (`/announcements/create`)
-- **Data:** form fields + departments dropdown.
-- **Actions:** create announcement.
-- **API:** `GET /api/departments`, `POST /api/announcements`.
-- **States:** department loading/error, form submit loading, error, success (1s timeout then navigate).
-- **Problems:** inline styles, hardcoded `bg-gray-100` page bg (inconsistent), no per-field validation messages, reload-page button on dept error.
+`AppLayout` arranges content beside a fixed 16rem sidebar at `lg` and above. Below `lg`, the sidebar is a drawer opened by a menu button in `Topbar`; navigation, close button, overlay, and Escape key dismiss it. The top bar also provides the theme toggle and account controls.
 
-### 3.7 `EditAnnouncementPage.tsx` (`/announcements/:id/edit`)
-- **Data:** existing announcement + departments.
-- **Actions:** update announcement.
-- **API:** `GET /api/announcements/{id}`, `GET /api/departments`, `PUT /api/announcements/{id}`.
-- **States:** loading, cannot-edit errors (archived/404/403), saving.
-- **Problems:** 465-line monolith; inline styles; duplicated form markup vs Create page; no shared form components.
+## 5. Tokens and theme
 
-### 3.8 `AcknowledgementTrackingPage.tsx` (`/announcements/:id/acknowledgement-tracking`)
-- **Data:** tracking totals + completion %.
-- **Actions:** none (read-only).
-- **API:** `GET /api/announcements/{id}/acknowledgement-tracking`.
-- **States:** loading (centered text), error, content with progress bar + 3 stat cards.
-- **Problems:** inline styles; progress bar is hand-rolled (no shared ProgressBar component); no skeleton.
+`src/index.css` defines the approved Tailwind v4 `@theme` tokens. All current semantic color variables have `.dark` overrides. `main.tsx` applies the stored `pridesys-theme` setting before React renders; without a saved value, it uses the system color-scheme preference. The top-bar toggle persists explicit light/dark choices. The dark surface (`#243247`) is measurably lighter than the page background (`#0F172A`) for surface separation.
 
-### 3.9 `EmployeesPage.tsx` (`/employees`)
-- **Data:** employees list, departments, search term, modals (add employee, reset password).
-- **Actions:** create employee, toggle status (`window.confirm`), reset password modal with generated/copyable temp password.
-- **API:** `GET /api/employees`, `GET /api/departments`, `POST /api/employees`, `PATCH /api/employees/{id}/status`, `PATCH /api/employees/{id}/password`.
-- **States:** loading, load error + retry, empty, success, submitting, reset done.
-- **Problems:** 758-line monolith (largest file); inline `window.confirm`; inline modals (no shared Modal/ConfirmDialog); `err: any` in catch (violates strict `no any`); inline styles; duplicated input classes; no toast.
+Not all legacy pages/components have been migrated to semantic tokens yet. Dashboard charts (`chartTheme.ts`) and older page styling still contain hardcoded palette values, so dark-mode consistency across the whole app remains unfinished.
 
----
+## 6. Other outstanding UI issues
 
-## 4. Component inventory
+- Several data pages still need consistent skeleton, empty, and retryable error states.
+- Destructive actions still use `window.confirm()` in announcements and employee management.
+- Toast infrastructure is mounted, but existing pages have not yet been migrated to use it.
+- The design brief calls for responsive table behavior at 360px, keyboard/focus review, and accessible dialogs/toasts; these remain to be tested.
+- Create/Edit forms duplicate markup and are candidates for shared form UI.
+- Dates are formatted inconsistently across pages.
+- No dedicated 401/403/404 pages exist; unmatched routes fall back to `/`.
 
-### Shared layout (`src/components/`)
-| Component | Purpose | Notes |
-|-----------|---------|-------|
-| `AppLayout.tsx` | Sidebar + `<Outlet />` | `bg-slate-50`, no top bar, no dark mode |
-| `Sidebar.tsx` | Role-based nav sections, mobile drawer, user badge, logout | Hardcoded `blue-600` active state; brand uses `Bell` icon; inline classes |
-| `ProtectedRoute.tsx` | Auth + role guards, `mustChangePassword` redirect | Logic only, no UI |
+## 7. Auth and backend boundaries
 
-### Dashboard-specific (`src/components/dashboard/`)
-| Component | Purpose | Notes |
-|-----------|---------|-------|
-| `StatCard.tsx` | KPI card with icon + trend | Hardcoded `tone` colors (`tone.ts`) |
-| `Panel.tsx` | Card section with title/subtitle/action | Reused well |
-| `EmptyState.tsx` | Centered dashed empty box | Hand-rolled, no icon, no action |
-| `ErrorAlert.tsx` | Error banner + retry button | Hand-rolled per page |
-| `DashboardSkeleton.tsx` | Pulse skeleton cards | Only used on dashboard |
-| `Badges.tsx` | Type/status/acknowledgement badges | Hardcoded colors |
-| `AnnouncementRow.tsx` | Compact list row | Reused in dashboard |
-| `DashboardHeader.tsx`, `QuickAction.tsx`, `ViewAllLink.tsx`, `PolicyProgressList.tsx` | Dashboard widgets | Page-scoped |
-| Charts (`ActivityAreaChart`, `SimpleBarChart`, `DonutChart`) + `chartTheme.ts` | recharts wrappers | Hardcoded hex colors |
+The existing access token remains in memory; the refresh token remains an HttpOnly cookie. Auth context, protected routes, `src/services/api.ts` interceptors, API call shapes, backend code, and `compose.yaml` are outside the UI redesign scope and must remain unchanged.
 
-### Missing shared components (required by `DESIGN_BRIEF.md`)
-Button variants, Input, Textarea, Select, Checkbox/Switch, Badge, Card, Table, Pagination, SearchInput, Tabs/SegmentedControl, Modal/ConfirmDialog, Toast, Skeleton, EmptyState, ErrorState, Spinner, Avatar, ProgressBar, StatCard, PageHeader, AppShell.
+## 8. Plan status
 
----
-
-## 5. Services & auth state
-
-| File | Responsibility |
-|------|----------------|
-| `api.ts` | Axios base + Bearer token from memory, `withCredentials`, 401 → refresh once → retry, else session expired |
-| `authService.ts` | `loginUser`, `logoutUser` |
-| `dashboardService.ts` | HR / employee dashboard |
-| `announcementService.ts` | announcements CRUD, acknowledge, tracking |
-| `departmentService.ts` | `GET /api/departments` |
-| `employeeService.ts` | employees CRUD, status, password reset |
-| `tokenStore.ts` | In-memory access token + `sessionExpiredHandler` callback |
-| `AuthContext.tsx` | `user`, `token`, `loading`, `login`, `logout`, `updatePasswordChanged`; clears `localStorage` keys on mount; refresh on boot |
-
-**Auth rules respected (do not change):** access token in memory only; refresh token HttpOnly cookie; no new token storage; interceptor logic unchanged.
-
----
-
-## 6. Styling approach & problems found
-
-### Styling approach
-- Utility-first Tailwind classes written inline in every component/page.
-- No `cn()` / `clsx` / `tailwind-merge` utility.
-- No CSS variables or `@theme` token layer.
-- Colors hardcoded as Tailwind palette classes (`blue-600`, `slate-50`, `red-50`, `green-100`, `amber-100`, `purple-100`, `gray-100`, etc.).
-- No dark mode (`dark:`) anywhere.
-- Inconsistent page backgrounds: `bg-slate-50`, `bg-slate-100`, `bg-gray-100`, `bg-gray-50`.
-- Inconsistent borders/radii/shadows across pages.
-- No visible focus-ring standard; focus styles are ad hoc (`outline-none` + `focus:ring` in places, plain `focus:border` elsewhere).
-
-### Problems found (UI only)
-
-1. **No design system / tokens.** Every color, radius, shadow is hardcoded inline. Pages cannot be re-themed without editing each file.
-2. **No shared component library.** Inputs, buttons, selects, modals, alerts, toasts are rebuilt per page (Create vs Edit forms are near-duplicates).
-3. **Inconsistent async states.** Dashboard has skeletons; announcement pages show plain "Loading…" text; employees page shows centered text. No unified Skeleton/EmptyState/ErrorState with retry.
-4. **`window.confirm()` used for destructive actions** (archive, deactivate status) instead of a confirm dialog.
-5. **No toast notifications.** Success/errors are inline divs per page.
-6. **No dark mode.**
-7. **Monolithic pages.** `EmployeesPage` (758 lines), `AnnouncementsPage` (469 lines), `EditAnnouncementPage` (465 lines) mix data fetching, logic, and UI.
-8. **TypeScript strict violations.** `err: any` in `EmployeesPage` catch; risk of `any` creeping in.
-9. **Inconsistent date formatting.** `toLocaleDateString()` without options in pages vs `en-GB` options in `helpers.ts`; DESIGN_BRIEF wants human-friendly dates ("Dec 8, 2026", "in 3 days", "Expired").
-10. **Focus management unclear** in modals (Employees add/reset modals trap focus poorly, no `aria` consistency).
-11. **Mobile gaps.** Tables overflow horizontally on small screens; no card fallback for tables at 360px.
-
----
-
-## 7. What is working (do not break)
-
-- Login / logout / refresh-token flow
-- Forced change-password redirect
-- Role-based routing (HR vs Employee)
-- Pagination, search, type filter
-- Acknowledge flow with 409 handling
-- Archive / create / edit / employee management
-- All API call shapes match `docs/api.md`
-
-**These must keep working after the redesign; only UI changes.**
-
----
-
-## 8. Next steps (per `PLAN.md`)
-
-1. ✅ Read docs + current frontend (this audit)
-2. 🔲 Write `docs/ui/AUDIT.md` (this file)
-3. 🔲 Propose tokens in `docs/ui/TOKENS.md` → **await human approval**
-4. Phase 1: Tailwind CSS variables + `cn()` + shared components
-5. Phase 2–4: Rebuild pages using shared components
-6. Phase 5: Error pages, responsive, a11y, dark mode, final screenshots
-
-See `docs/ui/DESIGN_BRIEF.md` for the target look-and-feel and UX requirements.
+Phase 1 foundation and its layout, theme, toast, button, and shared-component fixes are complete. Phase 2 (Auth screens) is next, but must wait for maintainer approval. See `PLAN.md` for the itemized checklist.
