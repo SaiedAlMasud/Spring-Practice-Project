@@ -11,6 +11,7 @@ import AnnouncementDetailPage from "./pages/AnnouncementDetailPage";
 import CreateAnnouncementPage from "./pages/CreateAnnouncementPage";
 import EmployeesPage from "./pages/EmployeesPage";
 import ChangePasswordPage from "./pages/ChangePasswordPage";
+import { Toast } from "./components/ui/toast";
 
 function HomeRedirect() {
 	const { user, token, loading } = useAuth();
@@ -32,76 +33,79 @@ function HomeRedirect() {
 
 export default function App() {
 	return (
-		<BrowserRouter>
-			<AuthProvider>
-				<Routes>
-					<Route path="/" element={<HomeRedirect />} />
-
-					<Route
-						element={
-							<ProtectedRoute>
-								<AppLayout />
-							</ProtectedRoute>
-						}
-					>
-						<Route path="/dashboard" element={<DashboardPage />} />
-
-						<Route path="/announcements" element={<AnnouncementsPage />} />
+		<>
+			<BrowserRouter>
+				<AuthProvider>
+					<Routes>
+						<Route path="/" element={<HomeRedirect />} />
 
 						<Route
-							path="/announcements/:id"
-							element={<AnnouncementDetailPage />}
-						/>
-
-						<Route
-							path="/announcements/create"
 							element={
-								<ProtectedRoute allowedRoles={["HR"]}>
-									<CreateAnnouncementPage />
+								<ProtectedRoute>
+									<AppLayout />
+								</ProtectedRoute>
+							}
+						>
+							<Route path="/dashboard" element={<DashboardPage />} />
+
+							<Route path="/announcements" element={<AnnouncementsPage />} />
+
+							<Route
+								path="/announcements/:id"
+								element={<AnnouncementDetailPage />}
+							/>
+
+							<Route
+								path="/announcements/create"
+								element={
+									<ProtectedRoute allowedRoles={["HR"]}>
+										<CreateAnnouncementPage />
+									</ProtectedRoute>
+								}
+							/>
+
+							<Route
+								path="/announcements/:id/edit"
+								element={
+									<ProtectedRoute allowedRoles={["HR"]}>
+										<EditAnnouncementPage />
+									</ProtectedRoute>
+								}
+							/>
+
+							<Route
+								path="/announcements/:id/acknowledgement-tracking"
+								element={
+									<ProtectedRoute allowedRoles={["HR"]}>
+										<AcknowledgementTrackingPage />
+									</ProtectedRoute>
+								}
+							/>
+
+							<Route
+								path="/employees"
+								element={
+									<ProtectedRoute allowedRoles={["HR"]}>
+										<EmployeesPage />
+									</ProtectedRoute>
+								}
+							/>
+						</Route>
+
+						<Route
+							path="/change-password"
+							element={
+								<ProtectedRoute>
+									<ChangePasswordPage />
 								</ProtectedRoute>
 							}
 						/>
 
-						<Route
-							path="/announcements/:id/edit"
-							element={
-								<ProtectedRoute allowedRoles={["HR"]}>
-									<EditAnnouncementPage />
-								</ProtectedRoute>
-							}
-						/>
-
-						<Route
-							path="/announcements/:id/acknowledgement-tracking"
-							element={
-								<ProtectedRoute allowedRoles={["HR"]}>
-									<AcknowledgementTrackingPage />
-								</ProtectedRoute>
-							}
-						/>
-
-						<Route
-							path="/employees"
-							element={
-								<ProtectedRoute allowedRoles={["HR"]}>
-									<EmployeesPage />
-								</ProtectedRoute>
-							}
-						/>
-					</Route>
-
-					<Route
-						path="/change-password"
-						element={
-							<ProtectedRoute>
-								<ChangePasswordPage />
-							</ProtectedRoute>
-						}
-					/>
-
-					<Route path="*" element={<Navigate to="/" replace />} />
-				</Routes>
-			</AuthProvider>
-		</BrowserRouter>
+						<Route path="*" element={<Navigate to="/" replace />} />
+					</Routes>
+				</AuthProvider>
+			</BrowserRouter>
+			<Toast />
+		</>
 	);
 }
