@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link, NavLink } from "react-router-dom";
 import {
 	CalendarDays,
 	KeyRound,
 	LayoutDashboard,
 	Megaphone,
-	Menu,
 	Plus,
 	Users,
 	X,
@@ -24,6 +23,11 @@ interface NavItem {
 interface NavSection {
 	title: string;
 	items: NavItem[];
+}
+
+interface SidebarProps {
+	open: boolean;
+	onClose: () => void;
 }
 
 const dashboard: NavItem = {
@@ -67,29 +71,26 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 			: "text-text-secondary hover:bg-surface/50 hover:text-text-primary"
 	}`;
 
-export function Sidebar() {
+export function Sidebar({ open, onClose }: SidebarProps) {
 	const { user, logout } = useAuth();
-	const [open, setOpen] = useState(false);
 
 	const isHR = user?.role === "HR";
 	const sections = isHR ? hrSections : employeeSections;
 	const initial = (user?.email?.[0] ?? "U").toUpperCase();
 
-	const close = () => setOpen(false);
-
 	useEffect(() => {
 		if (!open) return;
 		const onKeyDown = (event: KeyboardEvent) => {
-			if (event.key === "Escape") setOpen(false);
+			if (event.key === "Escape") onClose();
 		};
 		window.addEventListener("keydown", onKeyDown);
 		return () => window.removeEventListener("keydown", onKeyDown);
-	}, [open]);
+	}, [open, onClose]);
 
 	const brand = (
 		<Link
 			to="/dashboard"
-			onClick={close}
+			onClick={onClose}
 			className="flex items-center gap-2 text-text-primary"
 		>
 			<div className="flex h-8 w-8 items-center justify-center rounded-default bg-primary p-1 text-text-inverse">
@@ -106,8 +107,8 @@ export function Sidebar() {
 			{/* Mobile drawer overlay */}
 			{open && (
 				<div
-					className="fixed inset-0 z-40 bg-slate-900/40 md:hidden"
-					onClick={close}
+					className="fixed inset-0 z-40 bg-text-primary/40 lg:hidden"
+					onClick={onClose}
 					aria-hidden="true"
 				/>
 			)}
@@ -115,7 +116,7 @@ export function Sidebar() {
 			<aside
 				id="sidebar"
 				aria-label="Main navigation"
-				className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-border bg-surface transition-transform duration-200 md:sticky md:top-0 md:h-screen md:shrink-0 md:translate-x-0 ${
+				className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-border bg-surface transition-transform duration-200 lg:translate-x-0 ${
 					open ? "translate-x-0" : "-translate-x-full"
 				}`}
 			>
@@ -124,9 +125,9 @@ export function Sidebar() {
 					{brand}
 					<button
 						type="button"
-						onClick={close}
+						onClick={onClose}
 						aria-label="Close menu"
-						className="rounded-default p-2 text-text-muted hover:bg-surface/50 md:hidden"
+						className="rounded-default p-2 text-text-muted hover:bg-surface/50 lg:hidden"
 					>
 						<X size={20} aria-hidden="true" />
 					</button>
@@ -145,7 +146,7 @@ export function Sidebar() {
 										<NavLink
 											to={to}
 											end={end}
-											onClick={close}
+											onClick={onClose}
 											className={linkClass}
 										>
 											{({ isActive }) => (
@@ -197,17 +198,6 @@ export function Sidebar() {
 				</div>
 			</aside>
 
-			{/* Mobile hamburger button */}
-			<button
-				type="button"
-				onClick={() => setOpen(true)}
-				aria-expanded={open}
-				aria-controls="sidebar"
-				aria-label="Open menu"
-				className="md:hidden flex items-center justify-center rounded-default border border-border bg-surface p-2 text-text-secondary hover:bg-surface/50"
-			>
-				<Menu size={20} aria-hidden="true" />
-			</button>
 		</>
 	);
 }

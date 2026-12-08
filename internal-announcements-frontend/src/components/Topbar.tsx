@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Moon, Sun } from "lucide-react";
+import { Menu, Moon, Sun } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 
-export function Topbar() {
+interface TopbarProps {
+	menuOpen: boolean;
+	onMenuClick: () => void;
+}
+
+export function Topbar({ menuOpen, onMenuClick }: TopbarProps) {
 	const [darkMode, setDarkMode] = useState(false);
 	const { user, logout } = useAuth();
 	const location = useLocation();
@@ -28,6 +33,16 @@ export function Topbar() {
 
 	return (
 		<header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-border bg-surface px-4">
+			<button
+				type="button"
+				onClick={onMenuClick}
+				aria-expanded={menuOpen}
+				aria-controls="sidebar"
+				aria-label="Open menu"
+				className="mr-3 flex items-center justify-center rounded-default border border-border bg-surface p-2 text-text-secondary hover:bg-surface/50 lg:hidden"
+			>
+				<Menu size={20} aria-hidden="true" />
+			</button>
 			<Link
 				to="/dashboard"
 				className="flex items-center gap-2 text-text-primary"
