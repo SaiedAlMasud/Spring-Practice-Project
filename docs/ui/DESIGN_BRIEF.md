@@ -1,7 +1,10 @@
 # Design Brief — PrideSys UI Redesign
 
+## Portal
+**PrideSys internal announcement** — the internal announcements and policy acknowledgement portal.
+
 ## Goal
-Redesign the existing UI to look and feel like a **production-grade internal SaaS product**: clean, trustworthy, calm, fast. Think Linear / Notion / Vercel dashboard polish. Functionality stays identical.
+Redesign the existing UI of the **PrideSys internal announcement** portal to look and feel like a **production-grade internal SaaS product**: clean, trustworthy, calm, fast. Think Linear / Notion / Vercel dashboard polish. Functionality stays identical.
 
 ## Brand feel (edit if you want)
 - Professional, modern, minimal; lots of whitespace; subtle borders instead of heavy shadows.

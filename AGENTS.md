@@ -1,4 +1,4 @@
-# AGENTS.md — PrideSys (Internal Announcements & Policy Acknowledgement System)
+# AGENTS.md — PrideSys internal announcement
 
 ## What this project is
 A web app where **HR** publishes announcements (GENERAL or POLICY) and **Employees** read them and acknowledge POLICY ones.
