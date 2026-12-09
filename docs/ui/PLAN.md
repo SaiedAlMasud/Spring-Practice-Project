@@ -28,7 +28,7 @@ Rule: do one item at a time, `pnpm build && pnpm lint` must pass, commit, tick t
 - [x] Force change password / Account change password
 
 ## Phase 3 — Employee screens
-- [ ] Employee dashboard
+- [x] Employee dashboard
 - [ ] Announcement feed (search, filter, pagination)
 - [ ] Announcement detail + acknowledge flow
 

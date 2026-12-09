@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import {
   getEmployeeDashboard,
@@ -10,10 +11,37 @@ import type {
 } from "../types/dashboard";
 import DashboardHeader from "../components/dashboard/DashboardHeader";
 import DashboardSkeleton from "../components/dashboard/DashboardSkeleton";
-import EmployeeDashboardView from "../components/dashboard/EmployeeDashboardView";
 import ErrorAlert from "../components/dashboard/ErrorAlert";
 import HrDashboardView from "../components/dashboard/HrDashboardView";
 import { getErrorMessage } from "../components/dashboard/helpers";
+import { Badge } from "../components/ui/badge";
+import { Card } from "../components/ui/card";
+import { EmptyState } from "../components/ui/empty-state";
+import { ErrorState } from "../components/ui/error-state";
+import { PageHeader } from "../components/ui/page-header";
+import { Skeleton } from "../components/ui/skeleton";
+import { StatCard } from "../components/ui/stat-card";
+import { CheckCircle2 } from "lucide-react";
+
+function formatDate(iso: string): string {
+  const date = new Date(iso);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Date unavailable";
+  }
+
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function isExpired(iso: string): boolean {
+  const date = new Date(iso);
+
+  return !Number.isNaN(date.getTime()) && date < new Date();
+}
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -48,33 +76,182 @@ export default function DashboardPage() {
   const hasData = isHR ? hrData !== null : employeeData !== null;
 
   return (
-    <main className="min-h-[calc(100vh-4rem)] bg-slate-50 px-4 py-8 sm:px-6 md:min-h-screen lg:px-8">
+    <main className="min-h-[calc(100vh-4rem)] bg-background px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
-        <DashboardHeader
-          email={user?.email}
-          isHR={isHR}
-          loading={loading}
-          onRefresh={() => void loadDashboard()}
-        />
+        {isHR ? (
+          <>
+            <DashboardHeader
+              email={user?.email}
+              isHR={isHR}
+              loading={loading}
+              onRefresh={() => void loadDashboard()}
+            />
 
-        {error && (
-          <ErrorAlert
-            message={error}
-            onRetry={() => void loadDashboard()}
-          />
+            {error && (
+              <ErrorAlert
+                message={error}
+                onRetry={() => void loadDashboard()}
+              />
+            )}
+
+            {loading && !hasData ? (
+              <DashboardSkeleton cards={6} />
+            ) : isHR && hrData ? (
+              <HrDashboardView data={hrData} />
+            ) : null}
+
+            <footer className="mt-10 border-t border-border pt-5 text-center text-xs text-text-muted">
+              Internal Announcements and Policy Acknowledgement System
+            </footer>
+          </>
+        ) : (
+          <>
+            <PageHeader
+              title="Dashboard"
+              description="Your announcements and policy acknowledgement overview."
+            />
+
+            {error && (
+              <ErrorState
+                title="Unable to load dashboard"
+                description={error}
+                onRetry={() => void loadDashboard()}
+              />
+            )}
+
+            {loading && !hasData ? (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+                {Array.from({ length: 6 }).map((_, index) => (
+                  <Skeleton key={index} className="h-32" />
+                ))}
+              </div>
+            ) : null}
+
+            {!isHR && employeeData ? (
+              <>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6 mb-8">
+                  <StatCard
+                    title="Active Announcements"
+                    value={employeeData.totalActive}
+                    description="Visible to you right now"
+                  />
+                  <StatCard
+                    title="General Announcements"
+                    value={employeeData.generalCount}
+                    description="General updates for you"
+                  />
+                  <StatCard
+                    title="Policy Announcements"
+                    value={employeeData.policyCount}
+                    description="Policies that need acknowledgement"
+                  />
+                  <StatCard
+                    title="Acknowledged Policies"
+                    value={employeeData.policiesAcknowledged}
+                    description="Policies you have confirmed"
+                  />
+                  <StatCard
+                    title="Pending Policies"
+                    value={employeeData.policiesPending}
+                    description="Waiting for your acknowledgement"
+                  />
+                  <StatCard
+                    title="New This Week"
+                    value={employeeData.newThisWeek}
+                    description="Posted in the last 7 days"
+                  />
+                </div>
+
+                <div className="grid gap-6 lg:grid-cols-2">
+                  <Card className="lg:col-span-1">
+                    <div className="flex items-center justify-between gap-3 mb-4">
+                      <h2 className="text-lg font-semibold text-text-primary">
+                        Pending Policies
+                      </h2>
+                    </div>
+                    {employeeData.pendingPolicies.length === 0 ? (
+                      <EmptyState
+                        title="You are all caught up"
+                        description="No policies are waiting for your acknowledgement."
+                        icon={<CheckCircle2 size={28} className="text-success-text" aria-hidden="true" />}
+                      />
+                    ) : (
+                      <ul className="divide-y divide-border">
+                        {employeeData.pendingPolicies.map((item) => (
+                          <li key={item.id} className="py-4 first:pt-0 last:pb-0">
+                            <Link
+                              to={`/announcements/${item.id}`}
+                              className="block"
+                            >
+                              <h3 className="text-sm font-semibold text-text-primary truncate">
+                                {item.title}
+                              </h3>
+                              {item.preview && (
+                                <p className="mt-1 line-clamp-2 text-sm leading-6 text-text-secondary">
+                                  {item.preview}
+                                </p>
+                              )}
+                              <p className="mt-1 text-xs text-text-muted">
+                                {isExpired(item.expiresAt)
+                                  ? "Expired"
+                                  : `Expires ${formatDate(item.expiresAt)}`}
+                              </p>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </Card>
+
+                  <Card>
+                    <div className="flex items-center justify-between gap-3 mb-4">
+                      <h2 className="text-lg font-semibold text-text-primary">
+                        Recent Announcements
+                      </h2>
+                    </div>
+                    {employeeData.recentAnnouncements.length === 0 ? (
+                      <EmptyState
+                        title="No announcements yet"
+                        description="There are no announcements for you yet."
+                      />
+                    ) : (
+                      <ul className="divide-y divide-border">
+                        {employeeData.recentAnnouncements.map((item) => (
+                          <li key={item.id} className="py-4 first:pt-0 last:pb-0">
+                            <Link
+                              to={`/announcements/${item.id}`}
+                              className="block"
+                            >
+                              <div className="flex items-center justify-between gap-3">
+                                <h3 className="text-sm font-semibold text-text-primary truncate">
+                                  {item.title}
+                                </h3>
+                                <Badge
+                                  variant={item.type === "POLICY" ? "policy" : "general"}
+                                  className="shrink-0"
+                                >
+                                  {item.type}
+                                </Badge>
+                              </div>
+                              {item.preview && (
+                                <p className="mt-1 line-clamp-2 text-sm leading-6 text-text-secondary">
+                                  {item.preview}
+                                </p>
+                              )}
+                              <p className="mt-1 text-xs text-text-muted">
+                                Posted {formatDate(item.createdAt)}
+                              </p>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </Card>
+                </div>
+              </>
+            ) : null}
+          </>
         )}
-
-        {loading && !hasData ? (
-          <DashboardSkeleton cards={isHR ? 6 : 4} />
-        ) : isHR && hrData ? (
-          <HrDashboardView data={hrData} />
-        ) : !isHR && employeeData ? (
-          <EmployeeDashboardView data={employeeData} />
-        ) : null}
-
-        <footer className="mt-10 border-t border-slate-200 pt-5 text-center text-xs text-slate-400">
-          Internal Announcements and Policy Acknowledgement System
-        </footer>
       </div>
     </main>
   );
