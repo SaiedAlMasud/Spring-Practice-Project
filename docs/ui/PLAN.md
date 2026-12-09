@@ -48,5 +48,7 @@ Rule: do one item at a time, `pnpm build && pnpm lint` must pass, commit, tick t
 
 ## Progress notes (agent writes here when ending a session)
 - Phase 1 and its fixes are complete. Phase 2 Login and Change Password are complete; existing auth/API flow, validation, and redirects remain intact.
+- Fixed ChangePasswordPage double AppLayout nesting (was wrapping itself in AppLayout inside the route-provided AppLayout, causing double sidebar/topbar). Now forced change shows centered card; account change shows PageHeader + card within AppShell.
+- Added CORS_ALLOWED_ORIGINS for port 5174 to .env; ignored pgdata/ and pgdata.log in .gitignore.
 - The production build passes. Repository-wide lint remains blocked by pre-existing errors in AuthContext.tsx, EmployeesPage.tsx, AcknowledgementTrackingPage.tsx, AnnouncementsPage.tsx, DashboardPage.tsx, and EditAnnouncementPage.tsx; changed files pass ESLint directly.
 - Next: Phase 3 Employee dashboard. Do not start it until requested.
