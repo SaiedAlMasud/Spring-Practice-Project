@@ -3,7 +3,6 @@ import type { FormEvent } from "react";
 import axios from "axios";
 import { Eye, EyeOff, KeyRound } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import AppLayout from "../components/AppLayout";
 import { Button } from "../components/ui/button";
 import {
 	Card,
@@ -216,14 +215,12 @@ export default function ChangePasswordPage() {
 	}
 
 	return (
-		<AppLayout>
-			<section className="mx-auto w-full max-w-3xl">
-				<PageHeader
-					title="Change password"
-					description="Update your password to keep your account secure."
-				/>
-				<Card>{passwordForm}</Card>
-			</section>
-		</AppLayout>
+		<section className="mx-auto w-full max-w-3xl">
+			<PageHeader
+				title="Change password"
+				description="Update your password to keep your account secure."
+			/>
+			<Card>{passwordForm}</Card>
+		</section>
 	);
 }
