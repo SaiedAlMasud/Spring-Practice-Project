@@ -174,6 +174,7 @@ export default function DashboardPage() {
                         title="You are all caught up"
                         description="No policies are waiting for your acknowledgement."
                         icon={<CheckCircle2 size={28} className="text-success-text" aria-hidden="true" />}
+                        className="p-0"
                       />
                     ) : (
                       <ul className="divide-y divide-border">
@@ -213,6 +214,7 @@ export default function DashboardPage() {
                       <EmptyState
                         title="No announcements yet"
                         description="There are no announcements for you yet."
+                        className="p-0"
                       />
                     ) : (
                       <ul className="divide-y divide-border">
