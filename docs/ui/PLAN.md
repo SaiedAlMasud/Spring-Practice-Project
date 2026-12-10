@@ -33,7 +33,7 @@ Rule: do one item at a time, `pnpm build && pnpm lint` must pass, commit, tick t
 - [x] Announcement detail + acknowledge flow
 
 ## Phase 4 — HR screens
-- [ ] HR dashboard (KPIs + charts)
+- [x] HR dashboard (KPIs + charts)
 - [ ] Manage announcements table
 - [ ] Create / Edit announcement form
 - [ ] Acknowledgement tracking
@@ -51,4 +51,7 @@ Rule: do one item at a time, `pnpm build && pnpm lint` must pass, commit, tick t
 - Fixed ChangePasswordPage double AppLayout nesting (was wrapping itself in AppLayout inside the route-provided AppLayout, causing double sidebar/topbar). Now forced change shows centered card; account change shows PageHeader + card within AppShell.
 - Added CORS_ALLOWED_ORIGINS for port 5174 to .env; ignored pgdata/ and pgdata.log in .gitignore.
 - The production build passes. Repository-wide lint remains blocked by pre-existing errors in AuthContext.tsx, EmployeesPage.tsx, AcknowledgementTrackingPage.tsx, AnnouncementsPage.tsx, DashboardPage.tsx, and EditAnnouncementPage.tsx; changed files pass ESLint directly.
-- Next: Phase 3 Employee dashboard. Do not start it until requested.
+- Phase 3 complete (employee dashboard, feed, detail + acknowledge). Phase 4 "HR dashboard" complete: HR branch now uses PageHeader + 8 StatCards, token-driven recharts Activity card (daily area / monthly bars via Tabs), policy progress card with ProgressBar, and a recent announcements Table. Obsolete dashboard-local components were removed (Panel, dashboard StatCard/tone, Badges, charts, header, skeleton, error alert, quick actions, employee view).
+- Chart colors now come from CSS variables in index.css (chartTheme.ts), so charts follow dark mode.
+- Known leftover: DashboardPage still renders its own `<main>` (shared by HR and employee branches) inside AppLayout, so both dashboards get extra outer padding; consolidate when the employee branch is next touched.
+- Next: Phase 4 Manage announcements table. Do not start it until requested.

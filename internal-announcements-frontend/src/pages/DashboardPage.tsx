@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { CheckCircle2, Plus, RefreshCw } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import {
   getEmployeeDashboard,
@@ -9,19 +10,17 @@ import type {
   EmployeeDashboard,
   HrDashboard,
 } from "../types/dashboard";
-import DashboardHeader from "../components/dashboard/DashboardHeader";
-import DashboardSkeleton from "../components/dashboard/DashboardSkeleton";
-import ErrorAlert from "../components/dashboard/ErrorAlert";
+import HrDashboardSkeleton from "../components/dashboard/HrDashboardSkeleton";
 import HrDashboardView from "../components/dashboard/HrDashboardView";
 import { getErrorMessage } from "../components/dashboard/helpers";
 import { Badge } from "../components/ui/badge";
+import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { EmptyState } from "../components/ui/empty-state";
 import { ErrorState } from "../components/ui/error-state";
 import { PageHeader } from "../components/ui/page-header";
 import { Skeleton } from "../components/ui/skeleton";
 import { StatCard } from "../components/ui/stat-card";
-import { CheckCircle2 } from "lucide-react";
 
 function formatDate(iso: string): string {
   const date = new Date(iso);
@@ -80,29 +79,44 @@ export default function DashboardPage() {
       <div className="mx-auto max-w-7xl">
         {isHR ? (
           <>
-            <DashboardHeader
-              email={user?.email}
-              isHR={isHR}
-              loading={loading}
-              onRefresh={() => void loadDashboard()}
+            <PageHeader
+              title="HR Dashboard"
+              description="Overview of announcements, acknowledgement progress and activity."
+              actions={
+                <>
+                  <Button
+                    variant="secondary"
+                    onClick={() => void loadDashboard()}
+                    loading={loading}
+                  >
+                    {!loading && (
+                      <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
+                    )}
+                    {loading ? "Refreshing..." : "Refresh"}
+                  </Button>
+
+                  <Button asChild>
+                    <Link to="/announcements/create">
+                      <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
+                      New announcement
+                    </Link>
+                  </Button>
+                </>
+              }
             />
 
             {error && (
-              <ErrorAlert
-                message={error}
+              <ErrorState
+                title="Unable to load dashboard"
+                description={error}
                 onRetry={() => void loadDashboard()}
+                className="mb-6"
               />
             )}
 
-            {loading && !hasData ? (
-              <DashboardSkeleton cards={6} />
-            ) : isHR && hrData ? (
-              <HrDashboardView data={hrData} />
-            ) : null}
+            {loading && !hasData && <HrDashboardSkeleton />}
 
-            <footer className="mt-10 border-t border-border pt-5 text-center text-xs text-text-muted">
-              Internal Announcements and Policy Acknowledgement System
-            </footer>
+            {hrData && <HrDashboardView data={hrData} />}
           </>
         ) : (
           <>
