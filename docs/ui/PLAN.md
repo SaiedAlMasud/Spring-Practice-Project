@@ -29,7 +29,7 @@ Rule: do one item at a time, `pnpm build && pnpm lint` must pass, commit, tick t
 
 ## Phase 3 — Employee screens
 - [x] Employee dashboard
-- [ ] Announcement feed (search, filter, pagination)
+- [x] Announcement feed (search, filter, pagination)
 - [ ] Announcement detail + acknowledge flow
 
 ## Phase 4 — HR screens
