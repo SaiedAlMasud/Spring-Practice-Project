@@ -29,20 +29,20 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 			lg: "px-6 py-4 text-base",
 		};
 
-		return (
-			<Comp
-				ref={ref}
-				disabled={disabled || loading}
-				aria-busy={loading || undefined}
-				className={cn(
-					"inline-flex items-center justify-center rounded-default font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-light focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
-					variants[variant],
-					sizes[size],
-					loading && "pointer-events-none opacity-70",
-					className,
-				)}
-				{...props}
-			>
+		const classes = cn(
+			"inline-flex items-center justify-center rounded-default font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-light focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+			variants[variant],
+			sizes[size],
+			loading && "pointer-events-none opacity-70",
+			className,
+		);
+
+		// Radix Slot requires exactly one element child, so the spinner must never
+		// be rendered alongside `asChild` (rendered links keep their own content).
+		const content = asChild ? (
+			props.children
+		) : (
+			<>
 				{loading && (
 					<Spinner
 						size="sm"
@@ -51,6 +51,18 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 					/>
 				)}
 				{props.children}
+			</>
+		);
+
+		return (
+			<Comp
+				ref={ref}
+				disabled={disabled || loading}
+				aria-busy={loading || undefined}
+				className={classes}
+				{...props}
+			>
+				{content}
 			</Comp>
 		);
 	},
