@@ -1,14 +1,22 @@
 import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
+import { Link } from "react-router-dom";
+import { Plus } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import {
 	getAnnouncements,
 	getManagedAnnouncements,
 } from "../services/announcementService";
 import api from "../services/api";
+import { toast } from "../lib/toast";
 import type { Announcement, AnnouncementType } from "../types/announcement";
 import { AnnouncementCard } from "../components/AnnouncementCard";
+import {
+	ManageAnnouncementsTable,
+	ManageAnnouncementsTableSkeleton,
+} from "../components/ManageAnnouncementsTable";
 import { Button } from "../components/ui/button";
+import { ConfirmDialog } from "../components/ui/confirm-dialog";
 import { EmptyState } from "../components/ui/empty-state";
 import { ErrorState } from "../components/ui/error-state";
 import { PageHeader } from "../components/ui/page-header";
@@ -16,6 +24,38 @@ import { Pagination } from "../components/ui/pagination";
 import { SearchInput } from "../components/ui/search-input";
 import { Skeleton } from "../components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "../components/ui/tabs";
+
+function getArchiveErrorMessage(error: unknown): string {
+	if (axios.isAxiosError(error)) {
+		const status = error.response?.status;
+
+		if (!error.response) {
+			return "Backend connection failed. Check that the backend is running.";
+		}
+
+		if (status === 401) {
+			return "Your session has expired. Please log in again.";
+		}
+
+		if (status === 403) {
+			return "Only HR can archive announcements.";
+		}
+
+		if (status === 404) {
+			return "Announcement not found.";
+		}
+
+		if (status === 409) {
+			return "This announcement is already archived.";
+		}
+
+		const data = error.response.data as { message?: string } | undefined;
+
+		return data?.message ?? "Failed to archive announcement.";
+	}
+
+	return "An unexpected error occurred while archiving.";
+}
 
 export default function AnnouncementsPage() {
 	const { user } = useAuth();
@@ -29,9 +69,8 @@ export default function AnnouncementsPage() {
 
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState("");
-	const [actionError, setActionError] = useState("");
-	const [actionSuccess, setActionSuccess] = useState("");
 	const [actionLoadingId, setActionLoadingId] = useState<number | null>(null);
+	const [archiveTarget, setArchiveTarget] = useState<Announcement | null>(null);
 	const [reloadKey, setReloadKey] = useState(0);
 
 	const loadAnnouncements = useCallback(async () => {
@@ -82,44 +121,15 @@ export default function AnnouncementsPage() {
 	}, [loadAnnouncements]);
 
 	const handleArchive = async (announcement: Announcement) => {
-		const confirmed = window.confirm(
-			`Are you sure you want to archive "${announcement.title}"?`,
-		);
-
-		if (!confirmed) {
-			return;
-		}
-
-		setActionError("");
-		setActionSuccess("");
 		setActionLoadingId(announcement.id);
 
 		try {
 			await api.patch(`/announcements/${announcement.id}/archive`);
 
-			setActionSuccess("Announcement archived successfully.");
+			toast.success(`"${announcement.title}" was archived.`);
 			setReloadKey((current) => current + 1);
 		} catch (error: unknown) {
-			if (axios.isAxiosError(error)) {
-				const status = error.response?.status;
-
-				if (status === 401) {
-					setActionError("Your session has expired. Please log in again.");
-				} else if (status === 403) {
-					setActionError("Only HR can archive announcements.");
-				} else if (status === 404) {
-					setActionError("Announcement not found.");
-				} else if (status === 409) {
-					setActionError("This announcement is already archived.");
-				} else {
-					setActionError(
-						error.response?.data?.message ??
-							"Failed to archive announcement.",
-					);
-				}
-			} else {
-				setActionError("An unexpected error occurred while archiving.");
-			}
+			toast.error(getArchiveErrorMessage(error));
 		} finally {
 			setActionLoadingId(null);
 		}
@@ -141,38 +151,59 @@ export default function AnnouncementsPage() {
 		setPage(0);
 	};
 
+	const hasActiveFilters = search.trim() !== "" || type !== "";
+
 	return (
 		<main className="min-h-[calc(100vh-4rem)] bg-background px-4 py-8 sm:px-6 lg:px-8">
-			<div className="mx-auto max-w-5xl">
+			<div className="mx-auto max-w-6xl">
 				<PageHeader
-					title="Announcements"
-					description="Company updates and policies in one place."
+					title={isHR ? "Manage announcements" : "Announcements"}
+					description={
+						isHR
+							? "Create, review, and archive company announcements."
+							: "Company updates and policies in one place."
+					}
+					actions={
+						isHR ? (
+							<Button asChild>
+								<Link to="/announcements/create">
+									<Plus
+										className="mr-2 h-4 w-4"
+										aria-hidden="true"
+									/>
+									New announcement
+								</Link>
+							</Button>
+						) : undefined
+					}
 				/>
 
-				<div
-					className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6"
-				>
+				<div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 					<SearchInput
+						className="w-full sm:max-w-xs"
 						placeholder="Search announcements..."
 						value={search}
 						onChange={(event) => handleSearchChange(event.target.value)}
 					/>
 
 					<Tabs className="w-full sm:w-auto">
-						<TabsList>
+						<TabsList className="w-full justify-between sm:w-auto">
 							<TabsTrigger
+								className="flex-1 sm:flex-none"
 								active={type === ""}
 								onClick={() => handleTypeChange("")}
 							>
 								All
 							</TabsTrigger>
 							<TabsTrigger
+								className="flex-1 sm:flex-none"
 								active={type === "GENERAL"}
 								onClick={() => handleTypeChange("GENERAL")}
 							>
 								General
 							</TabsTrigger>
 							<TabsTrigger
+								className="flex-1 sm:flex-none"
 								active={type === "POLICY"}
 								onClick={() => handleTypeChange("POLICY")}
 							>
@@ -190,30 +221,18 @@ export default function AnnouncementsPage() {
 					/>
 				)}
 
-				{actionError && (
-					<div
-						role="alert"
-						className="mb-4 rounded-lg border border-danger-light bg-danger-light p-4 text-sm text-danger-text"
-					>
-						{actionError}
-					</div>
-				)}
-
-				{actionSuccess && (
-					<div
-						role="status"
-						className="mb-4 rounded-lg border border-success-light bg-success-light p-4 text-sm text-success-text"
-					>
-						{actionSuccess}
-					</div>
-				)}
-
 				{loading && !error && (
-					<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-						{[...Array(5)].map((_, index) => (
-							<Skeleton key={index} className="h-56" />
-						))}
-					</div>
+					<>
+						{isHR ? (
+							<ManageAnnouncementsTableSkeleton />
+						) : (
+							<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+								{[...Array(5)].map((_, index) => (
+									<Skeleton key={index} className="h-56" />
+								))}
+							</div>
+						)}
+					</>
 				)}
 
 				{!loading && !error && announcements.length === 0 && (
@@ -221,7 +240,7 @@ export default function AnnouncementsPage() {
 						title="No announcements found"
 						description="Try another search term or select a different type."
 						action={
-							search || type ? (
+							hasActiveFilters ? (
 								<Button
 									variant="secondary"
 									size="sm"
@@ -236,22 +255,29 @@ export default function AnnouncementsPage() {
 
 				{!loading && !error && announcements.length > 0 && (
 					<>
-						<div className="space-y-4">
-							{announcements.map((announcement) => (
-								<AnnouncementCard
-									key={announcement.id}
-									announcement={announcement}
-									isHR={isHR}
-									onArchive={() => void handleArchive(announcement)}
-									isArchiving={(id) =>
-										actionLoadingId === id
-									}
-								/>
-							))}
-						</div>
+						{isHR ? (
+							<ManageAnnouncementsTable
+								announcements={announcements}
+								archivingId={actionLoadingId}
+								onArchive={(announcement) =>
+									setArchiveTarget(announcement)
+								}
+							/>
+						) : (
+							<div className="space-y-4">
+								{announcements.map((announcement) => (
+									<AnnouncementCard
+										key={announcement.id}
+										announcement={announcement}
+										isHR={false}
+									/>
+								))}
+							</div>
+						)}
 
 						{totalPages > 1 && (
 							<Pagination
+								className="mt-6"
 								page={page}
 								totalPages={totalPages}
 								onPageChange={setPage}
@@ -260,6 +286,29 @@ export default function AnnouncementsPage() {
 					</>
 				)}
 			</div>
+
+			<ConfirmDialog
+				open={archiveTarget !== null}
+				onOpenChange={(open) => {
+					if (!open) {
+						setArchiveTarget(null);
+					}
+				}}
+				title="Archive announcement"
+				description={
+					archiveTarget
+						? `"${archiveTarget.title}" will be archived and removed from the employee feed.`
+						: undefined
+				}
+				confirmLabel="Archive"
+				cancelLabel="Cancel"
+				destructive
+				onConfirm={() => {
+					if (archiveTarget) {
+						void handleArchive(archiveTarget);
+					}
+				}}
+			/>
 		</main>
 	);
 }

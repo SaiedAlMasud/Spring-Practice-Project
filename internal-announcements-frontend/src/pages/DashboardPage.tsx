@@ -177,7 +177,7 @@ export default function DashboardPage() {
                 </div>
 
                 <div className="grid gap-6 lg:grid-cols-2">
-                  <Card className="lg:col-span-1">
+                  <Card className="p-5 sm:p-6 lg:col-span-1">
                     <div className="flex items-center justify-between gap-3 mb-4">
                       <h2 className="text-lg font-semibold text-text-primary">
                         Pending Policies
@@ -218,7 +218,7 @@ export default function DashboardPage() {
                     )}
                   </Card>
 
-                  <Card>
+                  <Card className="p-5 sm:p-6">
                     <div className="flex items-center justify-between gap-3 mb-4">
                       <h2 className="text-lg font-semibold text-text-primary">
                         Recent Announcements

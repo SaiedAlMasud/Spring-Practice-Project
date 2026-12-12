@@ -20,8 +20,8 @@ Publish only; no servers, no SSH.
 
 1. **verify** — refuses to publish unless `ci.yml` passed on the tagged commit
    (skipped for manual runs).
-2. **build-push** — builds backend and frontend and pushes to GHCR with the
-   version tag and `latest`.
+2. **build-push** — builds backend and frontend and pushes to Docker Hub with
+   the version tag, `sha-*`, and `latest`.
 3. **scan-images** — Trivy, fails on CRITICAL (fixed) vulnerabilities.
 4. **release** — GitHub Release with generated notes and the image names.
 
@@ -41,16 +41,20 @@ The release workflow verifies CI, pushes images, scans them, and drafts the
 GitHub Release.
 
 ## Where the images appear
-Repository → **Packages** (right sidebar), or
-`https://github.com/<owner>?tab=packages`. Images:
-`ghcr.io/<owner>/<repo>-backend` and `ghcr.io/<owner>/<repo>-frontend`.
+Docker Hub, under your account: `https://hub.docker.com/u/<username>`.
+Following `compose.yaml`, the repositories are
+`<username>/internal-announcements-backend` and
+`<username>/internal-announcements-frontend`.
 
 ## One-time manual settings
 1. **Branch protection on `main`** — Settings → Branches → require status
    checks and select **`ci-passed`** (it is the single gate; do not require
    individual jobs). Enable "Require branches to be up to date" if you want
    merge-queue style behaviour.
-2. **GHCR package visibility** — after the first push, open each package →
-   Package settings → Change visibility (public/private) and grant the
-   repository access. The default `GITHUB_TOKEN` can push, but anonymous pulls
-   only work once the package is public.
+2. **Docker Hub secrets** — Settings → Secrets and variables → Actions → New
+   repository secret:
+   - `DOCKERHUB_USERNAME` — your Docker Hub account name (must match the
+     `saiedalmasud1/...` images in `compose.yaml`).
+   - `DOCKERHUB_TOKEN` — a Docker Hub access token (Account settings → Security
+     → New access token) with **Read & Write** permission.
+   Never commit these values or put them in `.env`.
