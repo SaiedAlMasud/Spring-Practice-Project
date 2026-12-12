@@ -1,0 +1,177 @@
+name: CD
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1. Only publish a tag whose commit already passed CI.
+  # ---------------------------------------------------------------------------
+  verify:
+    name: Verify CI succeeded
+    runs-on: ubuntu-latest
+
+    permissions:
+      actions: read
+      contents: read
+
+    steps:
+      - name: Check CI runs for this commit
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          runs=$(gh run list \
+            --workflow ci.yml \
+            --commit "$GITHUB_SHA" \
+            --limit 100 \
+            --json conclusion)
+
+          echo "CI runs for $GITHUB_SHA: $runs"
+
+          if ! echo "$runs" | jq -e 'any(.[]; .conclusion == "success")' >/dev/null; then
+            echo "::error::No successful CI run found for commit $GITHUB_SHA"
+            exit 1
+          fi
+
+          echo "Found a successful CI run for $GITHUB_SHA."
+
+      - name: Skip verification (manual dispatch)
+        if: github.event_name == 'workflow_dispatch'
+        run: echo "workflow_dispatch - CI verification skipped."
+
+  # ---------------------------------------------------------------------------
+  # 2. Build and push both images to Docker Hub.
+  # ---------------------------------------------------------------------------
+  build-push:
+    name: Build & push (${{ matrix.name }})
+    needs: verify
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: internal-announcements-backend
+            context: ./leave/internal-announcements
+            dockerfile: leave/internal-announcements/Dockerfile
+          - name: internal-announcements-frontend
+            context: ./internal-announcements-frontend
+            dockerfile: internal-announcements-frontend/Dockerfile
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Extract image metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.name }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=sha,format=short
+            type=raw,value=latest
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  # ---------------------------------------------------------------------------
+  # 3. Scan the images that were just pushed.
+  # ---------------------------------------------------------------------------
+  scan-images:
+    name: Scan (${{ matrix.name }})
+    needs: build-push
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    env:
+      IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.name }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: internal-announcements-backend
+          - name: internal-announcements-frontend
+
+    steps:
+      # The short sha tag is unique to this run, so it identifies exactly the
+      # image that was just pushed (no v-prefix ambiguity on the version tag).
+      - name: Compute image tag
+        run: echo "TAG=sha-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Run Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.IMAGE }}:${{ env.TAG }}
+          format: table
+          severity: CRITICAL
+          exit-code: "1"
+          ignore-unfixed: true
+
+  # ---------------------------------------------------------------------------
+  # 4. Publish the GitHub Release for the tag.
+  # ---------------------------------------------------------------------------
+  release:
+    name: GitHub Release
+    needs: scan-images
+
+    # A release needs a tag; manual branch runs skip this job.
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Compute version
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          body: |
+            ### Docker images
+
+            ```sh
+            docker pull ${{ secrets.DOCKERHUB_USERNAME }}/internal-announcements-backend:${{ env.VERSION }}
+            docker pull ${{ secrets.DOCKERHUB_USERNAME }}/internal-announcements-frontend:${{ env.VERSION }}
+            ```
+
+            Also published as `sha-*` and `latest`.

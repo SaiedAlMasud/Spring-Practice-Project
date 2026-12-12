@@ -1,0 +1,238 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Cancel superseded runs of the same branch/PR.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend-test:
+    name: Backend build & tests
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: leave/internal-announcements
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ci_test
+          POSTGRES_PASSWORD: ci_test_password
+          POSTGRES_DB: leave_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci_test -d leave_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Fake values, test only. The @SpringBootTest context load needs a real
+      # PostgreSQL plus these exact property names from application.properties.
+      DB_URL: jdbc:postgresql://localhost:5432/leave_db
+      DB_USERNAME: ci_test
+      DB_PASSWORD: ci_test_password
+      JWT_SECRET: ci-only-fake-jwt-secret-do-not-use-outside-ci-0123456789abcdef
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 26 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "26"
+
+      - name: Set up Gradle (with caching)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build and test
+        run: ./gradlew build --no-daemon
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-report
+          path: leave/internal-announcements/build/reports/tests/test
+          if-no-files-found: ignore
+
+  frontend-check:
+    name: Frontend lint & build
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: internal-announcements-frontend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.9
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: internal-announcements-frontend/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # NOTE: fails today on pre-existing errors in AuthContext.tsx,
+      # EmployeesPage.tsx, AcknowledgementTrackingPage.tsx,
+      # AnnouncementsPage.tsx, DashboardPage.tsx, EditAnnouncementPage.tsx
+      # (see docs/ui/PLAN.md). Intentionally not hidden.
+      - name: Lint
+        continue-on-error: false
+        run: pnpm lint
+
+      - name: Build
+        run: pnpm build
+
+  secret-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+
+    # pull-requests: write is only used by the action to comment findings on
+    # PRs; it does not widen access to repository contents.
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout (full history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # The repo owner is a personal account, so no GITLEAKS_LICENSE is
+      # needed. Add the secret if this is ever moved under an organisation.
+      - name: Run gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      pull-requests: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@v4
+
+  docker-build-check:
+    name: Docker build check
+    needs: [backend-test, frontend-check]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./leave/internal-announcements
+          file: leave/internal-announcements/Dockerfile
+          push: false
+          tags: internal-announcements-backend:ci
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: Build frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./internal-announcements-frontend
+          file: internal-announcements-frontend/Dockerfile
+          push: false
+          tags: internal-announcements-frontend:ci
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+      # compose.yaml requires DB_USERNAME/DB_PASSWORD/JWT_SECRET (${VAR:?}),
+      # so a throwaway .env with fake values is created for the parse check
+      # only. It is removed even if the check fails. .env is gitignored.
+      - name: Validate compose config
+        run: |
+          trap 'rm -f .env' EXIT
+          printf 'DB_USERNAME=ci_test\nDB_PASSWORD=ci_test_password\nJWT_SECRET=ci-only-fake-compose-check\n' > .env
+          docker compose -f compose.yaml config -q
+
+  ci-passed:
+    name: CI passed
+    if: always()
+    needs:
+      - backend-test
+      - frontend-check
+      - secret-scan
+      - dependency-review
+      - docker-build-check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check required job results
+        env:
+          BACKEND: ${{ needs.backend-test.result }}
+          FRONTEND: ${{ needs.frontend-check.result }}
+          SECRETS: ${{ needs.secret-scan.result }}
+          DEPENDENCIES: ${{ needs.dependency-review.result }}
+          DOCKER: ${{ needs.docker-build-check.result }}
+        run: |
+          echo "backend-test:      $BACKEND"
+          echo "frontend-check:    $FRONTEND"
+          echo "secret-scan:       $SECRETS"
+          echo "dependency-review: $DEPENDENCIES (skipped on push is fine)"
+          echo "docker-build-check:$DOCKER"
+
+          failed=0
+
+          for result in \
+            "backend-test=$BACKEND" \
+            "frontend-check=$FRONTEND" \
+            "secret-scan=$SECRETS" \
+            "docker-build-check=$DOCKER"; do
+            name="${result%%=*}"
+            value="${result#*=}"
+            if [ "$value" != "success" ]; then
+              echo "::error::$name did not succeed (result: $value)"
+              failed=1
+            fi
+          done
+
+          # Only runs for pull_request events; skipped on push is expected.
+          if [ "$DEPENDENCIES" != "success" ] && [ "$DEPENDENCIES" != "skipped" ]; then
+            echo "::error::dependency-review did not succeed (result: $DEPENDENCIES)"
+            failed=1
+          fi
+
+          exit "$failed"
