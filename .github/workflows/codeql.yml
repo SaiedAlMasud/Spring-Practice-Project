@@ -15,38 +15,51 @@ permissions:
   actions: read
 
 jobs:
-  analyze:
-    name: Analyze (${{ matrix.language }})
+  # ---------------------------------------------------------------------------
+  # Java uses build-mode "none": the Gradle project lives in a nested folder
+  # (leave/internal-announcements), so autobuild cannot detect it from the repo
+  # root. A "none" database is built from source without compiling, which also
+  # avoids depending on CodeQL's bundled JDK being able to read Java 26 bytecode.
+  # ---------------------------------------------------------------------------
+  analyze-java:
+    name: Analyze (java-kotlin)
     runs-on: ubuntu-latest
     timeout-minutes: 60
-
-    strategy:
-      fail-fast: false
-      matrix:
-        language: [java-kotlin, javascript-typescript]
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # The backend builds with a Java 26 toolchain, so the JDK must be
-      # available for autobuild.
-      - name: Set up JDK 26 (Temurin)
-        if: matrix.language == 'java-kotlin'
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "26"
-
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v3
         with:
-          languages: ${{ matrix.language }}
-
-      - name: Autobuild
-        uses: github/codeql-action/autobuild@v3
+          languages: java-kotlin
+          build-mode: none
 
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@v3
         with:
-          category: "/language:${{ matrix.language }}"
+          category: "/language:java-kotlin"
+
+  # ---------------------------------------------------------------------------
+  # JavaScript/TypeScript is interpreted, so there is nothing to build and no
+  # autobuild step is needed.
+  # ---------------------------------------------------------------------------
+  analyze-javascript:
+    name: Analyze (javascript-typescript)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:javascript-typescript"
